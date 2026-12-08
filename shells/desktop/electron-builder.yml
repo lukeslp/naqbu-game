@@ -1,0 +1,24 @@
+# Naqbu's desktop clients. The id and the product name are permanent once a build has shipped.
+appId: com.naqbu.app
+productName: Naqbu
+copyright: Copyright © 2026 Luke Steuber
+directories:
+  output: out
+files:
+  - main.cjs
+  - web/**
+# Loose files: the itch app patches a build from the files that changed.
+asar: false
+afterPack: ./after-pack.cjs
+mac:
+  category: public.app-category.role-playing-games
+  target: dir
+  hardenedRuntime: true
+  gatekeeperAssess: false
+win:
+  # Unsigned for now: Windows SmartScreen warns on first launch until a code-signing certificate exists.
+  target: dir
+linux:
+  executableName: naqbu
+  category: Game
+  target: dir

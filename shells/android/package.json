@@ -1,0 +1,21 @@
+{
+  "name": "naqbu-android",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Naqbu as an Android app: a WebView around the game's own files.",
+  "license": "MIT",
+  "author": "Luke Steuber",
+  "scripts": {
+    "sync": "cap sync android",
+    "debug": "cap sync android && cd android && ./gradlew assembleDebug",
+    "release": "cap sync android && cd android && ./gradlew assembleRelease",
+    "smoke": "node smoke.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.5.3",
+    "@capacitor/core": "8.5.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.5.3"
+  }
+}

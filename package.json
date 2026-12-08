@@ -1,0 +1,33 @@
+{
+  "name": "naqbu",
+  "license": "MIT",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A Rogue-style ASCII roguelike set in Mesopotamian myth, drawn one graphics era newer each level down.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node scripts/check-size.mjs && node scripts/check-syntax.mjs && node scripts/check-offline.mjs",
+    "build:wolf": "tsc --noEmit && VITE_GAME=wolf vite build --outDir dist-wolf --emptyOutDir && node scripts/check-size.mjs dist-wolf && node scripts/check-syntax.mjs dist-wolf && node scripts/stamp.mjs dist-wolf",
+    "build:itch": "tsc --noEmit && VITE_NAQBU_EMBED=1 vite build --outDir dist-itch --emptyOutDir && node scripts/check-size.mjs dist-itch && node scripts/check-syntax.mjs dist-itch && node scripts/check-offline.mjs dist-itch --embedded && node scripts/stamp.mjs dist-itch",
+    "build:native": "tsc --noEmit && VITE_NAQBU_SHELL=1 vite build --outDir dist-native --emptyOutDir && node scripts/check-size.mjs dist-native && node scripts/check-syntax.mjs dist-native && node scripts/check-offline.mjs dist-native --embedded && node scripts/stamp.mjs dist-native && rm -rf dist-native/guide dist-native/screenshots dist-native/og.png",
+    "build:play": "VITE_NAQBU_STORE=play VITE_NAQBU_PRIVACY_URL=https://naqbu.com/privacy.html pnpm build:native && node scripts/check-store.mjs dist-native",
+    "build:appstore": "VITE_NAQBU_STORE=appstore VITE_NAQBU_PRIVACY_URL=https://naqbu.com/privacy.html pnpm build:native && node scripts/check-store.mjs dist-native",
+    "preview": "vite preview --port 4173 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "three": "^0.186.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.1",
+    "@types/three": "^0.186.0",
+    "playwright": "^1.63.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.3.1",
+    "vitest": "^5.0.2"
+  },
+  "packageManager": "pnpm@10.18.0"
+}

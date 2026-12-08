@@ -1,0 +1,98 @@
+apply plugin: 'com.android.application'
+
+// The version is written down in shells/android/android/version.properties and raised by hand for each
+// release. Until 0.1.510 it was the commit count; F-Droid reads the version from a file at a tagged
+// commit, so it is now a literal. The title page still shows the commit the game was built from.
+def version = new Properties()
+rootProject.file('version.properties').withInputStream { version.load(it) }
+def buildNumber = version.getProperty('versionCode') as int
+def buildName = version.getProperty('versionName')
+
+// The release toolkit injects these values from Keychain for one build. A restored vault copy
+// in gitignored keystore/ also remains usable. An update must carry the same permanent key.
+def signingEnv = [
+    storeFile: System.getenv('NAQBU_ANDROID_STORE_FILE'),
+    storePassword: System.getenv('NAQBU_ANDROID_STORE_PASSWORD'),
+    keyAlias: System.getenv('NAQBU_ANDROID_KEY_ALIAS'),
+    keyPassword: System.getenv('NAQBU_ANDROID_KEY_PASSWORD'),
+]
+def useSigningEnv = signingEnv.values().any { it?.trim() }
+if (useSigningEnv && !signingEnv.values().every { it?.trim() }) {
+    throw new GradleException('All four Naqbu release-signing variables are required')
+}
+def keystoreProps = new Properties()
+def keystorePropsFile = rootProject.file('keystore/keystore.properties')
+if (useSigningEnv) keystoreProps.putAll(signingEnv)
+else if (keystorePropsFile.isFile()) keystorePropsFile.withInputStream { keystoreProps.load(it) }
+def releaseSigned = ['storeFile', 'storePassword', 'keyAlias', 'keyPassword'].every { keystoreProps.getProperty(it)?.trim() }
+def releaseKeystore = !releaseSigned ? null : useSigningEnv
+    ? file(keystoreProps.getProperty('storeFile'))
+    : rootProject.file("keystore/${keystoreProps.getProperty('storeFile')}")
+if (releaseSigned && !releaseKeystore.isFile()) {
+    throw new GradleException('The configured Naqbu release key is missing')
+}
+
+android {
+    namespace = "com.naqbu.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.naqbu.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode buildNumber
+        versionName buildName
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            if (releaseSigned) {
+                storeFile releaseKeystore
+                storePassword keystoreProps.getProperty('storePassword')
+                keyAlias keystoreProps.getProperty('keyAlias')
+                keyPassword keystoreProps.getProperty('keyPassword')
+            }
+        }
+    }
+    buildTypes {
+        // The build the checks drive lives beside a player's own copy, with saves of its own, so a
+        // check that starts a hero can never overwrite a real one.
+        debug {
+            applicationIdSuffix '.debug'
+        }
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (releaseSigned) signingConfig signingConfigs.release
+        }
+    }
+    // No encrypted dependency list in the signing block: only Google can read it, and F-Droid asks for none.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'

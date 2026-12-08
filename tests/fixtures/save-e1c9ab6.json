@@ -1,0 +1,1134 @@
+{
+  "v": 3,
+  "savedAt": 1791072000000,
+  "summary": "Old Ash · level 20 Āšipu · Eridu",
+  "seed": "save-e1c9ab6",
+  "rng": 988626713,
+  "p": {
+    "name": "Old Ash",
+    "x": 40,
+    "y": 11,
+    "hp": 139,
+    "mhp": 144,
+    "lvl": 20,
+    "xp": 4400,
+    "gold": 0,
+    "food": 4450,
+    "cls": "asipu",
+    "sp": 63,
+    "msp": 63,
+    "weapon": {
+      "id": "dagger",
+      "kind": "weapon",
+      "qty": 1,
+      "hit": 0,
+      "dmg": 0,
+      "ac": 0,
+      "charges": 0,
+      "x": 0,
+      "y": 0
+    },
+    "armor": {
+      "id": "robe",
+      "kind": "armor",
+      "qty": 1,
+      "hit": 0,
+      "dmg": 0,
+      "ac": 0,
+      "charges": 0,
+      "x": 0,
+      "y": 0
+    },
+    "light": {
+      "id": "torch",
+      "kind": "light",
+      "qty": 1,
+      "hit": 0,
+      "dmg": 0,
+      "ac": 0,
+      "charges": 0,
+      "x": 0,
+      "y": 0
+    },
+    "ranged": null,
+    "inv": [
+      {
+        "id": "phase",
+        "kind": "scroll",
+        "qty": 1,
+        "hit": 0,
+        "dmg": 0,
+        "ac": 0,
+        "charges": 0,
+        "x": 0,
+        "y": 0
+      },
+      {
+        "id": "clw",
+        "kind": "potion",
+        "qty": 2,
+        "hit": 0,
+        "dmg": 0,
+        "ac": 0,
+        "charges": 0,
+        "x": 0,
+        "y": 0
+      },
+      {
+        "id": "ration",
+        "kind": "food",
+        "qty": 3,
+        "hit": 0,
+        "dmg": 0,
+        "ac": 0,
+        "charges": 0,
+        "x": 0,
+        "y": 0
+      }
+    ],
+    "fx": {
+      "hero": 0,
+      "haste": 0,
+      "para": 0,
+      "poison": 0,
+      "confused": 0,
+      "bless": 0,
+      "recall": 0
+    },
+    "maxDepth": 0,
+    "kills": 0,
+    "turns": 50,
+    "killedBy": ""
+  },
+  "lv": {
+    "depth": 0,
+    "w": 66,
+    "h": 26,
+    "tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAAAICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAAAICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAAAICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgAAAAAAAAAAAAACAgICAgICAgIAAAICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgAAAAAAAAAAAAACAgICAgICAgIAAAICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgAAAAAAAAAAAgICAgICAg4AAAAAAAAAAAACAgICAgICAgIAAAICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgAAAAAAAAAAAgICAgICAgAAAAAAAAAAAAACAgICAgICAgIAAAICAgIAAAAAABAAAAICAgICAgICAgICAgICAgICAgAAAAAAAAAAAgICAgICAgICAgICAgICAgICAgICAgICAgIAAAICAgIAAAAAAAAAAAICAgICAgIFAgICAgICAgICAgAAAAAAAAAAAgICAgICAgICAgICAgICAgICAgICAgICAgIAAAICAgIAAAAAAAAAAAICAgICAgICAgICAgICAgICAgAAAAAMAAAAAgICAgICAgIAAAAAAAAAAAAAAAICAgICAgIAAAICAgIAAAAAAAAAAAICAgAAAAAAAAAAAAAAAgICAgICAgICAgICAgICAgICAgIAAAAAAAAAAAAAAAICAgICAgIAAAICAgIAAAAAAAAAAAICAgsAAAAAAAAAAAAAAgICAgICAgICAgICAgICAgICAgIAAAAAAAAAAAAAAAICAgICAgIAAAICAgICAgICAgICAgICAgAAAAAAAAAAAAAAAgICAgICAgICAgICAgICAgICAgIAAAAAAAAAAAAAAAICAgICAgIAAAICAgICAgICAgICAgICAgAAAAAAAAAAAAAAAgICAgICAgICAgICAgICAgICAgIAAAAADQAAAAAAAAICAgICAgIAAAICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAAAICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAAAICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAAAICAgICAgICAgICAgICAgICAgICAgICAgICAgAAAAAAAAAAAAAAAAICAgICAgICAgICAgICAgICAgICAgICAgIAAAICAgIAAAAAAAAADwAAAAICAgICAgICAgICAgAAAAAAAAAAAAAAAAICAgICAgICAgICAgICAgICAgICAgICAgIAAAICAgIAAAAAAAAAAAAAAAICAgICAgICAgICAgAAAAAAAAAAAAAAEgICAgICAgICAAAAAAAAAAACAgICAgICAgIAAAICAgIAAAAAAAAAAAAAAAICAgICAgICAgICAgAAAAAAAAAAAAAAAAICAgICAgICAAAAAAAAABECAgICAgICAgIAAAICAgIAAAAAAAAAAAAAAAICAgICAgICAgICAgAAAAAAAAAAAAAAAAICAgICAgICAAAAAAAAAAACAgICAgICAgIAAAICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAAAAAAAAAAACAgICAgICAgIAAAICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "seen": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB",
+    "lit": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB",
+    "room": "////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////",
+    "rooms": [
+      {
+        "x1": 1,
+        "y1": 1,
+        "x2": 64,
+        "y2": 24,
+        "lit": true
+      }
+    ],
+    "items": [],
+    "up": null,
+    "down": [
+      [
+        20,
+        9
+      ]
+    ],
+    "labels": [
+      {
+        "x": 32,
+        "y": 7,
+        "text": "ARMORY"
+      },
+      {
+        "x": 32,
+        "y": 19,
+        "text": "BANK"
+      },
+      {
+        "x": 7,
+        "y": 21,
+        "text": "ALCHEMY"
+      },
+      {
+        "x": 49,
+        "y": 11,
+        "text": "WEAPONS"
+      },
+      {
+        "x": 50,
+        "y": 22,
+        "text": "HOME"
+      },
+      {
+        "x": 48,
+        "y": 5,
+        "text": "TEMPLE"
+      },
+      {
+        "x": 6,
+        "y": 11,
+        "text": "MAGIC"
+      },
+      {
+        "x": 18,
+        "y": 13,
+        "text": "GENERAL"
+      }
+    ],
+    "monsters": [
+      {
+        "uid": 1,
+        "def": "idiot",
+        "x": 13,
+        "y": 12,
+        "hp": 3,
+        "mhp": 3,
+        "awake": true,
+        "energy": 0.474168665939942,
+        "seenAt": -1,
+        "confused": 0
+      },
+      {
+        "uid": 2,
+        "def": "wretch",
+        "x": 39,
+        "y": 12,
+        "hp": 3,
+        "mhp": 3,
+        "awake": true,
+        "energy": 0.6013730650302023,
+        "seenAt": 0,
+        "confused": 0
+      },
+      {
+        "uid": 3,
+        "def": "merchant",
+        "x": 41,
+        "y": 11,
+        "hp": 5,
+        "mhp": 5,
+        "awake": true,
+        "energy": 0.5854014586657286,
+        "seenAt": 4,
+        "confused": 0
+      },
+      {
+        "uid": 4,
+        "def": "dog",
+        "x": 30,
+        "y": 15,
+        "hp": 1,
+        "mhp": 1,
+        "awake": true,
+        "energy": 0.16307749832049012,
+        "seenAt": 28,
+        "confused": 0
+      },
+      {
+        "uid": 5,
+        "def": "dog",
+        "x": 41,
+        "y": 10,
+        "hp": 2,
+        "mhp": 2,
+        "awake": true,
+        "energy": 0.5135249714367092,
+        "seenAt": 21,
+        "confused": 0
+      }
+    ]
+  },
+  "flavors": {
+    "potion": [
+      [
+        "clw",
+        {
+          "name": "Azure",
+          "color": 4235519
+        }
+      ],
+      [
+        "csw",
+        {
+          "name": "Light Brown",
+          "color": 12619872
+        }
+      ],
+      [
+        "ccw",
+        {
+          "name": "Pink",
+          "color": 16752832
+        }
+      ],
+      [
+        "heroism",
+        {
+          "name": "Puce",
+          "color": 13404313
+        }
+      ],
+      [
+        "speed",
+        {
+          "name": "Violet",
+          "color": 10510591
+        }
+      ],
+      [
+        "enlight",
+        {
+          "name": "Smoky",
+          "color": 9474192
+        }
+      ],
+      [
+        "ppoison",
+        {
+          "name": "Crimson",
+          "color": 14692416
+        }
+      ],
+      [
+        "psleep",
+        {
+          "name": "Tangerine",
+          "color": 16748592
+        }
+      ],
+      [
+        "psalt",
+        {
+          "name": "Magenta",
+          "color": 16728256
+        }
+      ]
+    ],
+    "scroll": [
+      [
+        "phase",
+        "zun mur alafu"
+      ],
+      [
+        "light",
+        "gloab ag oon"
+      ],
+      [
+        "mapping",
+        "pha ag"
+      ],
+      [
+        "teleport",
+        "ab quaankh"
+      ],
+      [
+        "recall",
+        "vexjor tor rhi"
+      ],
+      [
+        "enchw",
+        "dorzun vex quasne"
+      ],
+      [
+        "encha",
+        "sne yor annok"
+      ],
+      [
+        "bless",
+        "dorag yortor"
+      ],
+      [
+        "aggravate",
+        "sne zunul ereaks"
+      ]
+    ]
+  },
+  "known": [
+    "clw",
+    "phase"
+  ],
+  "msgs": [
+    {
+      "text": "The pitiful looking wretch begs you for you.",
+      "color": 6257254,
+      "turn": 12
+    },
+    {
+      "text": "The pitiful looking wretch begs you for you.",
+      "color": 6257254,
+      "turn": 13
+    },
+    {
+      "text": "The pitiful looking wretch misses you.",
+      "color": 6257254,
+      "turn": 14
+    },
+    {
+      "text": "The pitiful looking wretch misses you.",
+      "color": 6257254,
+      "turn": 15
+    },
+    {
+      "text": "The pitiful looking wretch misses you.",
+      "color": 6257254,
+      "turn": 16
+    },
+    {
+      "text": "The pitiful looking wretch misses you.",
+      "color": 6257254,
+      "turn": 17
+    },
+    {
+      "text": "The pitiful looking wretch begs you for you.",
+      "color": 6257254,
+      "turn": 18
+    },
+    {
+      "text": "The pitiful looking wretch misses you.",
+      "color": 6257254,
+      "turn": 19
+    },
+    {
+      "text": "The pitiful looking wretch begs you for you.",
+      "color": 6257254,
+      "turn": 20
+    },
+    {
+      "text": "The pitiful looking wretch begs you for you.",
+      "color": 6257254,
+      "turn": 21
+    },
+    {
+      "text": "A scruffy little dog barks at your torch.",
+      "color": 8377599,
+      "turn": 21
+    },
+    {
+      "text": "The pitiful looking wretch begs you for you.",
+      "color": 6257254,
+      "turn": 22
+    },
+    {
+      "text": "The pitiful looking wretch misses you.",
+      "color": 6257254,
+      "turn": 23
+    },
+    {
+      "text": "The pitiful looking wretch begs you for you.",
+      "color": 6257254,
+      "turn": 24
+    },
+    {
+      "text": "The pitiful looking wretch misses you.",
+      "color": 6257254,
+      "turn": 25
+    },
+    {
+      "text": "The pitiful looking wretch misses you.",
+      "color": 6257254,
+      "turn": 26
+    },
+    {
+      "text": "Reed boats knock together at the quay.",
+      "color": 8377599,
+      "turn": 26
+    },
+    {
+      "text": "The pitiful looking wretch begs you for you.",
+      "color": 6257254,
+      "turn": 27
+    },
+    {
+      "text": "The pitiful looking wretch begs you for you.",
+      "color": 6257254,
+      "turn": 28
+    },
+    {
+      "text": "The pitiful looking wretch misses you.",
+      "color": 6257254,
+      "turn": 29
+    },
+    {
+      "text": "The pitiful looking wretch begs you for you.",
+      "color": 6257254,
+      "turn": 30
+    },
+    {
+      "text": "The pitiful looking wretch begs you for you.",
+      "color": 6257254,
+      "turn": 31
+    },
+    {
+      "text": "The pitiful looking wretch begs you for you.",
+      "color": 6257254,
+      "turn": 32
+    },
+    {
+      "text": "The pitiful looking wretch begs you for you.",
+      "color": 6257254,
+      "turn": 33
+    },
+    {
+      "text": "The pitiful looking wretch misses you.",
+      "color": 6257254,
+      "turn": 34
+    },
+    {
+      "text": "The pitiful looking wretch begs you for you.",
+      "color": 6257254,
+      "turn": 35
+    },
+    {
+      "text": "The pitiful looking wretch begs you for you.",
+      "color": 6257254,
+      "turn": 36
+    },
+    {
+      "text": "The aimless looking merchant hits you.",
+      "color": 14214868,
+      "turn": 36
+    },
+    {
+      "text": "The aimless looking merchant touches you.",
+      "color": 14214868,
+      "turn": 36
+    },
+    {
+      "text": "The pitiful looking wretch misses you.",
+      "color": 6257254,
+      "turn": 37
+    },
+    {
+      "text": "The aimless looking merchant misses you.",
+      "color": 6257254,
+      "turn": 37
+    },
+    {
+      "text": "The aimless looking merchant touches you.",
+      "color": 14214868,
+      "turn": 37
+    },
+    {
+      "text": "The pitiful looking wretch begs you for you.",
+      "color": 6257254,
+      "turn": 38
+    },
+    {
+      "text": "The aimless looking merchant misses you.",
+      "color": 6257254,
+      "turn": 38
+    },
+    {
+      "text": "The aimless looking merchant touches you.",
+      "color": 14214868,
+      "turn": 38
+    },
+    {
+      "text": "The pitiful looking wretch begs you for you.",
+      "color": 6257254,
+      "turn": 39
+    },
+    {
+      "text": "The aimless looking merchant misses you.",
+      "color": 6257254,
+      "turn": 39
+    },
+    {
+      "text": "The aimless looking merchant misses you.",
+      "color": 6257254,
+      "turn": 39
+    },
+    {
+      "text": "The pitiful looking wretch begs you for you.",
+      "color": 6257254,
+      "turn": 40
+    },
+    {
+      "text": "The aimless looking merchant misses you.",
+      "color": 6257254,
+      "turn": 40
+    },
+    {
+      "text": "The aimless looking merchant touches you.",
+      "color": 14214868,
+      "turn": 40
+    },
+    {
+      "text": "The pitiful looking wretch begs you for you.",
+      "color": 6257254,
+      "turn": 41
+    },
+    {
+      "text": "The aimless looking merchant misses you.",
+      "color": 6257254,
+      "turn": 41
+    },
+    {
+      "text": "The aimless looking merchant misses you.",
+      "color": 6257254,
+      "turn": 41
+    },
+    {
+      "text": "The pitiful looking wretch misses you.",
+      "color": 6257254,
+      "turn": 42
+    },
+    {
+      "text": "The aimless looking merchant hits you.",
+      "color": 14214868,
+      "turn": 42
+    },
+    {
+      "text": "The aimless looking merchant misses you.",
+      "color": 6257254,
+      "turn": 42
+    },
+    {
+      "text": "The scruffy little dog bites you.",
+      "color": 14214868,
+      "turn": 42
+    },
+    {
+      "text": "The pitiful looking wretch misses you.",
+      "color": 6257254,
+      "turn": 43
+    },
+    {
+      "text": "The aimless looking merchant hits you.",
+      "color": 14214868,
+      "turn": 43
+    },
+    {
+      "text": "The aimless looking merchant misses you.",
+      "color": 6257254,
+      "turn": 43
+    },
+    {
+      "text": "The scruffy little dog bites you.",
+      "color": 14214868,
+      "turn": 43
+    },
+    {
+      "text": "The pitiful looking wretch misses you.",
+      "color": 6257254,
+      "turn": 44
+    },
+    {
+      "text": "The aimless looking merchant hits you.",
+      "color": 14214868,
+      "turn": 44
+    },
+    {
+      "text": "The aimless looking merchant misses you.",
+      "color": 6257254,
+      "turn": 44
+    },
+    {
+      "text": "The scruffy little dog misses you.",
+      "color": 6257254,
+      "turn": 44
+    },
+    {
+      "text": "The pitiful looking wretch begs you for you.",
+      "color": 6257254,
+      "turn": 45
+    },
+    {
+      "text": "The aimless looking merchant hits you.",
+      "color": 14214868,
+      "turn": 45
+    },
+    {
+      "text": "The aimless looking merchant misses you.",
+      "color": 6257254,
+      "turn": 45
+    },
+    {
+      "text": "The scruffy little dog misses you.",
+      "color": 6257254,
+      "turn": 45
+    },
+    {
+      "text": "The pitiful looking wretch misses you.",
+      "color": 6257254,
+      "turn": 46
+    },
+    {
+      "text": "The aimless looking merchant misses you.",
+      "color": 6257254,
+      "turn": 46
+    },
+    {
+      "text": "The aimless looking merchant touches you.",
+      "color": 14214868,
+      "turn": 46
+    },
+    {
+      "text": "The scruffy little dog misses you.",
+      "color": 6257254,
+      "turn": 46
+    },
+    {
+      "text": "The pitiful looking wretch begs you for you.",
+      "color": 6257254,
+      "turn": 47
+    },
+    {
+      "text": "The aimless looking merchant hits you.",
+      "color": 14214868,
+      "turn": 47
+    },
+    {
+      "text": "The aimless looking merchant misses you.",
+      "color": 6257254,
+      "turn": 47
+    },
+    {
+      "text": "The scruffy little dog misses you.",
+      "color": 6257254,
+      "turn": 47
+    },
+    {
+      "text": "The pitiful looking wretch begs you for you.",
+      "color": 6257254,
+      "turn": 48
+    },
+    {
+      "text": "The aimless looking merchant misses you.",
+      "color": 6257254,
+      "turn": 48
+    },
+    {
+      "text": "The aimless looking merchant misses you.",
+      "color": 6257254,
+      "turn": 48
+    },
+    {
+      "text": "The scruffy little dog bites you.",
+      "color": 14214868,
+      "turn": 48
+    },
+    {
+      "text": "The pitiful looking wretch misses you.",
+      "color": 6257254,
+      "turn": 49
+    },
+    {
+      "text": "The aimless looking merchant misses you.",
+      "color": 6257254,
+      "turn": 49
+    },
+    {
+      "text": "The aimless looking merchant touches you.",
+      "color": 14214868,
+      "turn": 49
+    },
+    {
+      "text": "The scruffy little dog bites you.",
+      "color": 14214868,
+      "turn": 49
+    },
+    {
+      "text": "The pitiful looking wretch begs you for you.",
+      "color": 6257254,
+      "turn": 50
+    },
+    {
+      "text": "The aimless looking merchant hits you.",
+      "color": 14214868,
+      "turn": 50
+    },
+    {
+      "text": "The aimless looking merchant touches you.",
+      "color": 14214868,
+      "turn": 50
+    },
+    {
+      "text": "The scruffy little dog bites you.",
+      "color": 14214868,
+      "turn": 50
+    }
+  ],
+  "killedUniques": [],
+  "visited": [
+    0
+  ],
+  "counters": {
+    "regen": 0,
+    "detectUntil": -1,
+    "paraImmune": 0,
+    "uid": 6,
+    "elapsed": 5000
+  },
+  "town": {
+    "seed": 457046361,
+    "special": null,
+    "stock": {
+      "1": [
+        {
+          "id": "torch",
+          "kind": "light",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "slimemold",
+          "kind": "food",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "ration",
+          "kind": "food",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "light",
+          "kind": "scroll",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "phase",
+          "kind": "scroll",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "clw",
+          "kind": "potion",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "lantern",
+          "kind": "light",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "2": [
+        {
+          "id": "robe",
+          "kind": "armor",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "softleather",
+          "kind": "armor",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "softstudded",
+          "kind": "armor",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "hardleather",
+          "kind": "armor",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "studded",
+          "kind": "armor",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "3": [
+        {
+          "id": "ironshot",
+          "kind": "ammo",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "arrow",
+          "kind": "ammo",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "sling",
+          "kind": "launcher",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "dagger",
+          "kind": "weapon",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "shortsword",
+          "kind": "weapon",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "cutlass",
+          "kind": "weapon",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "broadsword",
+          "kind": "weapon",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "4": [
+        {
+          "id": "clw",
+          "kind": "potion",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "heroism",
+          "kind": "potion",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "csw",
+          "kind": "potion",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "recall",
+          "kind": "scroll",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "5": [
+        {
+          "id": "phase",
+          "kind": "scroll",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "clw",
+          "kind": "potion",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "teleport",
+          "kind": "scroll",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "mapping",
+          "kind": "scroll",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "recall",
+          "kind": "scroll",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "6": [
+        {
+          "id": "encha",
+          "kind": "scroll",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "enchw",
+          "kind": "scroll",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 0,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "wmissile",
+          "kind": "wand",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 12,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "wstink",
+          "kind": "wand",
+          "qty": 1,
+          "hit": 0,
+          "dmg": 0,
+          "ac": 0,
+          "charges": 10,
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    "spent": {},
+    "bank": 280,
+    "bankTier": 0,
+    "home": [],
+    "homeTier": 0
+  },
+  "legacy": true,
+  "inherited": null,
+  "runId": "save-e1c9ab6-fixture",
+  "seeded": true
+}

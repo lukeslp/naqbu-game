@@ -1,0 +1,5 @@
+0.1.530
+
+• Third-party notices for the libraries in the app now ship with it.
+• The title page no longer has a byline.
+• The Android build is now shrunk with R8, and its version is no longer the commit count.

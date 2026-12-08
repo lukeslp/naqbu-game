@@ -1,0 +1,97 @@
+/* iPhone Duo propped open like a laptop (src/duo.ts): the map above the crease; the status strip,
+   the context button, the pad and the actions on a black base below it. Nothing you can tap sits
+   in the crease, and the base swallows taps there rather than walking the hidden map. */
+.duo-base { display: none; }
+.duo-safe-top { position: fixed; top: 0; left: 0; width: env(safe-area-inset-right); height: env(safe-area-inset-top); visibility: hidden; pointer-events: none !important; }
+
+body.portrait-touch.duo-laptop.m-ingame .duo-base {
+  display: block;
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--duo-crease-top);
+  bottom: 0;
+  background: #000;
+}
+
+/* The status strip leads the lower half, just below the crease; the controls keep the foot. */
+body.portrait-touch.duo-laptop.m-ingame .m-hud {
+  top: var(--duo-crease-end);
+  height: 84px;
+  padding-top: 6px;
+  background: #000;
+}
+body.portrait-touch.duo-laptop.has-tutorial-tip .m-hud { min-height: 136px; }
+body.portrait-touch.duo-laptop.m-ingame .m-controls { background: #000; }
+
+/* Held like a book: the map right of the crease; on the left, on the same black base, the stats,
+   the last messages and the pack, with the pad below them. The crease is part of the base. */
+.m-book-pack { display: none; }
+
+body.portrait-touch.duo-book.m-ingame .duo-base {
+  display: block;
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--duo-crease-right);
+  background: #000;
+}
+
+body.portrait-touch.landscape-touch.duo-book.m-ingame .m-hud {
+  right: auto;
+  width: var(--duo-crease-left);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: start;
+  padding-right: 14px;
+  background: #000;
+}
+body.portrait-touch.landscape-touch.duo-book .m-stats { order: -1; }
+body.portrait-touch.landscape-touch.duo-book .m-msgs { justify-content: flex-end; }
+body.portrait-touch.landscape-touch.duo-book .m-line:not(.newest) { display: -webkit-box; }
+body.portrait-touch.landscape-touch.duo-book .m-count { top: auto; bottom: 0; transform: none; }
+
+body.portrait-touch.duo-book.m-ingame:not(.looking) .m-book-pack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  position: fixed;
+  left: max(8px, env(safe-area-inset-left));
+  width: calc(var(--duo-crease-left) - max(8px, env(safe-area-inset-left)) - 12px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  font: 17px/20px var(--ph-term);
+  color: var(--ph-ink-2);
+}
+.m-book-pack h2 { margin: 6px 0 2px; font: inherit; color: var(--ph-gold); }
+.m-book-pack .worn, .m-book-pack button { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.m-book-pack .worn { min-height: 26px; padding: 0 6px; color: #b9e8c8; }
+.m-book-pack button {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: #c8ecd2;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.m-book-pack button:active { background: var(--ph-press); }
+.m-book-pack button:focus-visible { outline: 2px solid var(--ph-gold); outline-offset: -2px; }
+.m-book-pack small { flex: none; width: 2ch; color: var(--ph-ink-2); }
+.m-book-pack b { flex: none; width: 1.2em; text-align: center; font-weight: 400; font-size: 20px; }
+.m-book-pack span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Sideways on the open inner screen (book pose or lying flat), the actions sit as far from the
+   right edge as the pad sits from the left one. iOS reports a right inset as tall as the screen
+   for the clock and status ring in the top corner (84 px), and the ordinary sideways rule kept the
+   actions inside it: 84 px in at the foot of the screen, while the pad sat 8 px from its edge.
+   The map already runs to that edge. */
+body.portrait-touch.landscape-touch.duo-inner-wide .m-acts { right: max(8px, env(safe-area-inset-left)); }
+
+/* Event cues center over the map's half, not over the crease. */
+body.duo-book .cue { left: calc((var(--duo-crease-right) + 100vw) / 2); max-width: calc(100vw - var(--duo-crease-right) - 32px); }

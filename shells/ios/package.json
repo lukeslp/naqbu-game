@@ -1,0 +1,20 @@
+{
+  "name": "naqbu-ios",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Naqbu as an iPhone and iPad app: a WKWebView around the game's own files.",
+  "license": "MIT",
+  "author": "Luke Steuber",
+  "scripts": {
+    "sync": "cap sync ios",
+    "sim": "cap sync ios && xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build",
+    "open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "8.5.3",
+    "@capacitor/ios": "8.5.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.5.3"
+  }
+}

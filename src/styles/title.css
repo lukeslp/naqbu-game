@@ -1,0 +1,30 @@
+/* Touch players get the title's named destinations beside New game and Continue. */
+#ui .title-menu .t-secondary { display: none; }
+@media (pointer: coarse) {
+  body.on-title:not(.attract) #ui .title-menu .t-secondary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex: 1 1 100%;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  #ui .title-menu .t-secondary button {
+    min-width: 44px;
+    min-height: 48px;
+    padding: 8px 12px;
+    border: 1px solid #365c43;
+    border-radius: 7px;
+    background: #06120b;
+    color: #9fe8b0;
+    font: 20px/1.15 'UmbralTerm', ui-monospace, monospace;
+    touch-action: manipulation;
+  }
+  #ui .title-menu .t-secondary button:hover { background: #133722; }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  body.on-title #ui .title-menu { flex-wrap: wrap; }
+  body.on-title:not(.attract) #ui .title-menu .t-secondary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    order: 3;
+  }
+}

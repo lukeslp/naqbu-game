@@ -1,0 +1,68 @@
+/* The same phone controls move beside the map when the phone turns. The clear middle of the
+   control layer lets taps reach the map; the two thumb docks keep their full touch targets. */
+body.portrait-touch.landscape-touch.m-ingame #ui > .m-controls {
+  --landscape-key: clamp(48px, 12.5vh, 56px);
+  inset: 0;
+  display: block;
+  padding: 0;
+  background: none;
+  pointer-events: none;
+}
+
+body.portrait-touch.landscape-touch .m-pad,
+body.portrait-touch.landscape-touch .m-acts {
+  position: absolute;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  grid-template-columns: repeat(3, var(--landscape-key));
+  gap: 5px;
+  pointer-events: auto;
+}
+
+body.portrait-touch.landscape-touch .m-pad {
+  left: max(8px, env(safe-area-inset-left));
+  grid-auto-rows: var(--landscape-key);
+}
+
+body.portrait-touch.landscape-touch .m-acts {
+  right: max(8px, env(safe-area-inset-right));
+  grid-template-rows: repeat(2, var(--landscape-key));
+}
+
+body.portrait-touch.landscape-touch .m-controls button { min-width: 48px; min-height: 48px; }
+body.portrait-touch.landscape-touch .m-acts button { gap: 2px; }
+body.portrait-touch.landscape-touch .m-acts b { height: 21px; font-size: 25px; }
+body.portrait-touch.landscape-touch .m-acts b svg.glyph-pic { width: 13px; height: 21px; }
+body.portrait-touch.landscape-touch .m-acts small { font-size: 16px; }
+
+body.portrait-touch.landscape-touch.m-ingame .m-hud {
+  height: auto;
+  min-height: calc(env(safe-area-inset-top) + 56px);
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 1.15fr);
+  grid-template-rows: minmax(44px, auto);
+  align-items: center;
+  gap: 4px 12px;
+  padding: calc(env(safe-area-inset-top) + 4px) max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left));
+  font-size: 17px;
+  line-height: 19px;
+  background: linear-gradient(#000 82%, transparent);
+}
+
+body.portrait-touch.landscape-touch .m-msgs { min-height: 44px; justify-content: center; }
+body.portrait-touch.landscape-touch .m-line:not(.newest) { display: none; }
+body.portrait-touch.landscape-touch .m-lines { padding-right: 42px; }
+body.portrait-touch.landscape-touch .m-count { top: 50%; bottom: auto; transform: translateY(-50%); font-size: 16px; }
+body.portrait-touch.landscape-touch .m-stats { font-size: 16px; line-height: 18px; gap: 2px 8px; }
+body.portrait-touch.landscape-touch .m-stats .hp { width: 42px; }
+body.portrait-touch.landscape-touch .m-stats .food > span { width: 28px; }
+
+body.portrait-touch.landscape-touch.m-ingame .m-chip:not([hidden]) {
+  left: var(--landscape-map-left, 174px);
+  right: var(--landscape-map-right, 174px);
+  bottom: max(8px, env(safe-area-inset-bottom));
+  justify-content: center;
+}
+body.portrait-touch.landscape-touch .m-chip button { font-size: 18px; }
+
+/* Gameplay advice joins the compact status strip without pushing either thumb dock away. */
+body.portrait-touch.landscape-touch.has-tutorial-tip .m-hud { min-height: calc(env(safe-area-inset-top) + 56px); }
+body.portrait-touch.landscape-touch .m-hud .tutorial-tip { grid-column: 1 / -1; }

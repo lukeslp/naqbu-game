@@ -1,0 +1,677 @@
+@font-face {
+  font-family: 'Figtree';
+  src: url('/fonts/Figtree-VF.subset.woff2') format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  color: #e8eef0;
+  font-family: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  /* Repeated taps activate controls without browser double-tap zoom; pinch remains available. */
+  touch-action: manipulation;
+  /* No bounce or pull-to-refresh behind the game, in a tab or installed. */
+  overscroll-behavior: none;
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+  /* The visible viewport: on phones 100vh is taller than it while the toolbar shows. */
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: crosshair;
+  touch-action: none;
+  /* A long press on the map is a gesture, not a text selection or a save-image menu. */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+#ui > * { pointer-events: auto; }
+
+button {
+  font: inherit;
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: rgba(255, 255, 255, 0.1);
+  color: inherit;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+}
+button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.18); }
+button:disabled { opacity: 0.55; cursor: default; }
+button.primary { background: #f2f4f5; color: #101214; }
+button.primary:hover { background: #fff; }
+
+.fatal { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; overflow: auto; font: 16px/1.5 monospace; color: #9fe8b0; }
+.fatal > div { max-width: 36rem; }
+.fatal h1 { font-size: 1.25rem; margin: 0 0 0.75rem; color: #ffd27a; }
+.fatal ul { padding-left: 1.2rem; }
+.fatal a { color: #ffd27a; }
+
+/* Touch rail: hidden unless the primary pointer is coarse and a run is in play. */
+.touch-rail { display: none; }
+@media (pointer: coarse) {
+  body.playing .touch-rail {
+    position: fixed;
+    display: grid;
+    grid-template-columns: repeat(2, 46px);
+    gap: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .touch-rail.left { left: max(8px, env(safe-area-inset-left)); }
+  .touch-rail.right { right: max(8px, env(safe-area-inset-right)); }
+  .touch-rail button[hidden] { display: none; }
+  .touch-rail button {
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border-radius: 8px;
+    display: grid;
+    place-content: center;
+    gap: 1px;
+    background: rgba(20, 48, 30, 0.55);
+    border: 1px solid rgba(79, 184, 116, 0.35);
+    color: #9fe8b0;
+    /* Rail buttons never scroll or zoom the page, so two thumbs can work them at once. */
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .touch-rail button[data-key='F'] { grid-column: 1 / -1; width: auto; }
+  .touch-rail button:active { background: rgba(79, 184, 116, 0.4); }
+  .touch-rail button:focus-visible { outline: 2px solid #ffd166; outline-offset: 2px; }
+  .touch-rail b { font: 22px/1 'UmbralTerm', monospace; font-weight: 400; }
+  .touch-rail small { font-size: 9px; font-weight: 600; letter-spacing: 0.04em; color: #8fc3a0; text-transform: uppercase; }
+}
+
+/* ── Portrait phones ─────────────────────────────────────────────────────────────────────
+   A fixed status strip, the framed map, one context button over the map's bottom edge, then the
+   pad and six actions. Menus rise from the bottom as sheets with Close at the bottom. Everything
+   is set in the terminal face, in the map's phosphor greens, with gold for the way down. */
+:root {
+  --ph-ink: #9fe8b0;
+  --ph-ink-2: #8fc3a0;
+  --ph-line: rgba(79, 184, 116, 0.42);
+  --ph-fill: #06120b;
+  --ph-press: #133722;
+  --ph-gold: #ffd166;
+  --ph-term: 'UmbralTerm', ui-monospace, monospace;
+}
+.m-hud, .m-controls, .m-chip { display: none; }
+body.portrait-touch .touch-rail { display: none !important; }
+body.portrait-touch.m-ingame .m-hud {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: grid;
+  /* A fixed height, so a long message never pushes the map down. */
+  height: calc(env(safe-area-inset-top) + 84px);
+  grid-template-rows: 44px 22px;
+  align-content: start;
+  gap: 4px;
+  padding: calc(env(safe-area-inset-top) + 6px) 14px 0;
+  background: linear-gradient(#000 78%, rgba(0, 0, 0, 0));
+  font: 19px/22px var(--ph-term);
+  color: #b9e8c8;
+}
+.m-msgs {
+  all: unset;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  min-width: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.m-msgs:focus-visible { outline: 2px solid var(--ph-gold); outline-offset: 2px; }
+.m-lines { display: flex; flex-direction: column; justify-content: flex-end; min-height: 0; padding-right: 52px; }
+.m-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; flex: none; }
+.m-line.newest { -webkit-line-clamp: 2; }
+.m-count { position: absolute; right: 0; bottom: 0; font-size: 17px; color: var(--ph-gold); }
+/* Wraps to a second row rather than hide anything: at higher levels the health, depth, gold, a
+   caster's SP and the status words do not fit on one row of a phone, and gold fell off the edge. */
+.m-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 11px; white-space: nowrap; font-size: 18px; color: var(--ph-ink-2); }
+.m-stats > span { flex: none; }
+.m-stats .hp { width: 56px; height: 8px; border-radius: 1px; background: rgba(127, 224, 160, 0.16); overflow: hidden; }
+.m-stats .hp i { display: block; height: 100%; }
+.m-stats .gold { color: var(--ph-gold); }
+.m-stats .food { display: inline-flex; align-items: center; gap: 5px; }
+.m-stats .food small { font-size: 14px; color: var(--ph-ink-2); }
+.m-stats .food > span { width: 36px; height: 8px; background: rgba(200, 160, 112, 0.14); overflow: hidden; }
+/* Stripes, like the ▓ fill on the desktop side panel. */
+.m-stats .food i { display: block; height: 100%; background: repeating-linear-gradient(90deg, currentColor 0 3px, transparent 3px 5px); }
+
+body.portrait-touch.m-ingame .m-controls {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  padding: 10px 12px calc(env(safe-area-inset-bottom) + 10px);
+  background: linear-gradient(rgba(0, 0, 0, 0), #000 16%);
+}
+.m-pad { display: grid; grid-template-columns: repeat(3, 54px); grid-auto-rows: 54px; gap: 5px; }
+.m-acts { display: grid; grid-template-columns: repeat(3, minmax(44px, 1fr)); grid-template-rows: repeat(2, 1fr); gap: 6px; min-width: 0; }
+.m-controls button {
+  padding: 0;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  background: var(--ph-fill);
+  border: 1px solid var(--ph-line);
+  color: var(--ph-ink);
+  /* Controls never scroll or zoom the page, so two thumbs can work them at once. */
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.m-controls button:active, .m-controls button.down { background: var(--ph-press); border-color: var(--ph-ink); }
+.m-controls button:focus-visible, .m-chip button:focus-visible, .m-sheet button:focus-visible, .m-sheet summary:focus-visible { outline: 2px solid var(--ph-gold); outline-offset: 2px; }
+.m-pad svg { width: 21px; height: 21px; shape-rendering: crispEdges; display: block; }
+.m-pad button.wait { color: var(--ph-ink-2); }
+.m-pad button.wait.acts { color: #ffd166; border-color: rgba(255, 209, 102, 0.7); background: #120f05; }
+.m-pad button.wait b { font: 30px/1 'UmbralTerm', ui-monospace, monospace; }
+/* Aiming: the pad points the shot, so it takes the gold of the target line. */
+.m-controls.aiming .m-pad button { border-color: rgba(255, 209, 102, 0.6); color: var(--ph-gold); }
+.m-acts button { align-content: center; gap: 4px; }
+.m-acts b { display: grid; place-items: center; height: 24px; font: 30px/0.8 var(--ph-term); font-weight: 400; }
+.m-acts b svg { width: 18px; height: 18px; shape-rendering: crispEdges; display: block; }
+.m-acts b svg.glyph-pic { width: 15px; height: 24px; shape-rendering: auto; }
+.m-pad b svg.glyph-pic { width: 19px; height: 30px; shape-rendering: auto; }
+.m-acts small { font: 18px/1 var(--ph-term); color: #c8ecd2; }
+.m-acts button:disabled { opacity: 1; color: #748078; border-color: #28332c; background: #080c09; }
+.m-acts button:disabled small { color: inherit; }
+@media (max-width: 360px) {
+  .m-pad { grid-template-columns: repeat(3, 48px); grid-auto-rows: 48px; }
+  .m-acts small { font-size: 16px; }
+}
+
+/* The context button: what this square offers. It floats over the map's bottom edge on the
+   right, never resizes the map, and is absent when there is nothing to offer. */
+body.portrait-touch.m-ingame .m-chip:not([hidden]) {
+  position: fixed;
+  right: 12px;
+  left: 50%;
+  bottom: var(--chip-bottom, 212px);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.m-chip button {
+  min-height: 48px;
+  min-width: 48px;
+  max-width: 100%;
+  padding: 0 14px 0 12px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #000;
+  border: 1px solid var(--ph-line);
+  color: var(--ph-ink);
+  font: 21px/1 var(--ph-term);
+  font-weight: 400;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.m-chip button:active { background: var(--ph-press); }
+.m-chip b { font-weight: 400; font-size: 26px; line-height: 0.8; }
+.m-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-chip[data-kind='stairs'] button { border-color: rgba(255, 209, 102, 0.75); color: #ffe7a6; }
+.m-chip[data-kind='stairs'] b { color: var(--ph-gold); }
+/* Aiming offers two buttons, so the row reaches further left; Cancel stays under the thumb. */
+body.portrait-touch.m-ingame .m-chip[data-kind='aim']:not([hidden]) { left: 12px; }
+.m-chip[data-kind='aim'] button { min-width: 128px; justify-content: center; }
+.m-chip[data-kind='aim'] [data-chip='nearest'] { border-color: rgba(255, 209, 102, 0.75); color: #ffe7a6; }
+.m-chip[data-kind='aim'] [data-chip='nearest'] b { color: var(--ph-gold); }
+
+/* Sheets: a panel that rises from the bottom over a dimmed map; the status strip stays above. */
+.m-sheet { display: none; }
+body.portrait-touch .m-sheet:not([hidden]) {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: var(--sheet-top, 0px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  z-index: 3;
+  font: 20px/1.25 var(--ph-term);
+  color: #d7e6dc;
+}
+.m-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.66); }
+.m-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100% - 10px);
+  background: #020704;
+  border-top: 1px solid var(--ph-line);
+  border-radius: 12px 12px 0 0;
+  box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.7);
+}
+body:not(.m-ingame) .m-panel { max-height: calc(100% - env(safe-area-inset-top) - 12px); }
+.m-panel header { position: relative; padding: 14px 16px 4px; }
+.m-panel h2 { margin: 0; font: 27px/1.05 var(--ph-term); font-weight: 400; color: var(--ph-ink); outline: none; overflow-wrap: anywhere; }
+.m-head:empty { display: none; }
+.m-head p { margin: 4px 0; }
+.m-head .m-glyph { position: absolute; top: 10px; right: 18px; margin: 0; font-size: 44px; line-height: 1; }
+.m-sheet[data-kind='card'] h2 { padding-right: 44px; }
+.m-body { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 6px 12px 4px; min-height: 0; }
+.m-body p { margin: 6px 4px; overflow-wrap: anywhere; }
+.m-bar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; padding: 8px 12px calc(env(safe-area-inset-bottom) + 10px); border-top: 1px solid rgba(79, 184, 116, 0.18); }
+.m-sheet .sub { color: #9fb5a6; }
+.m-sheet .gold { color: var(--ph-gold); }
+.m-sheet .empty { color: #8f9c93; }
+.m-sheet hr { border: 0; height: 8px; margin: 0; }
+.m-sheet button {
+  font: inherit;
+  color: inherit;
+  background: var(--ph-fill);
+  border: 1px solid rgba(79, 184, 116, 0.32);
+  border-radius: 7px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.m-sheet button:hover:not(:disabled) { background: var(--ph-fill); }
+.m-sheet button:active { background: var(--ph-press); }
+.m-sheet button:disabled { opacity: 1; color: #74857a; border-color: rgba(79, 184, 116, 0.16); }
+.m-sheet .m-close { width: 100%; min-height: 52px; padding: 0 16px; font-size: 22px; color: var(--ph-ink); background: #000; border-color: var(--ph-line); }
+.m-sheet .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin: 8px 0 4px; }
+.m-sheet .tabs button { min-height: 44px; padding: 4px; font-size: 19px; color: var(--ph-ink-2); }
+.m-sheet .tabs button.on { background: var(--ph-press); border-color: var(--ph-ink); color: #fff; }
+.m-sheet .row {
+  width: 100%;
+  min-height: 52px;
+  display: grid;
+  grid-template-columns: 1.2em 1.2em minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  margin-bottom: 6px;
+  text-align: left;
+}
+.m-sheet .row kbd { font: inherit; color: #6fae84; }
+.m-sheet .row b { font-weight: 400; font-size: 24px; text-align: center; }
+.m-sheet .row span { min-width: 0; overflow-wrap: anywhere; }
+.m-sheet .row i { font-style: normal; font-size: 17px; color: var(--ph-ink-2); }
+.m-sheet .row u { text-decoration: none; color: var(--ph-gold); font-variant-numeric: tabular-nums; }
+.m-sheet .row small { display: block; font-size: 17px; line-height: 1.15; color: #9fb5a6; margin-top: 2px; }
+.m-sheet .row.act { display: block; text-align: center; color: #9dffb0; }
+.m-sheet .row.act.quiet { color: var(--ph-ink-2); }
+.m-sheet .row.go { grid-template-columns: 1.3em minmax(0, 1fr); }
+.m-sheet .row.go b { color: var(--ph-ink-2); }
+.m-sheet .row.setting { grid-template-columns: minmax(0, 1fr) auto; }
+.m-sheet .row.setting u { min-width: 3.2em; padding: 3px 8px; border-radius: 5px; text-align: center; color: #06120b; background: var(--ph-ink); }
+.m-sheet .row.setting u.off { color: var(--ph-ink-2); background: none; box-shadow: inset 0 0 0 1px rgba(143, 195, 160, 0.5); }
+.m-sheet .row.zoom { grid-template-columns: minmax(0, 1fr) 52px 52px; border: 1px solid rgba(79, 184, 116, 0.32); border-radius: 7px; background: var(--ph-fill); padding: 4px 4px 4px 12px; }
+.m-sheet .row.zoom button { min-height: 44px; font-size: 28px; line-height: 1; color: var(--ph-ink); background: #000; }
+.m-sheet .m-verbs { display: grid; margin-top: 12px; }
+.m-sheet em.up { font-style: normal; font-size: 16px; color: #7fe0a0; }
+.m-sheet .slots, .m-sheet .help, .m-sheet .phone-help { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 10px 4px; color: #b7c9bd; }
+.m-sheet .phone-help { gap: 7px 14px; font-size: 19px; line-height: 1.12; }
+.m-sheet dt { color: #7fbf94; }
+.m-sheet .phone-help dt { color: var(--ph-gold); }
+.m-sheet dd { margin: 0; overflow-wrap: anywhere; }
+.m-sheet details { margin: 4px 4px 8px; }
+.m-sheet summary { min-height: 44px; display: flex; align-items: center; color: var(--ph-ink-2); cursor: pointer; }
+.m-sheet .help { font-size: 17px; }
+
+/* ── Title screen: the way in, as real controls ──────────────────────────────────────────── */
+/* Settings as an icon in the title's top corner (S does the same). */
+.t-corner { display: none; }
+body.on-title:not(.attract) .t-corner {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 5;
+  display: flex;
+  gap: 4px;
+}
+.t-corner .t-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: #6f9f80;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  opacity: 0.75;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.t-corner .t-icon svg { width: 24px; height: 24px; }
+.t-corner .t-icon:hover, .t-corner .t-icon:focus-visible { opacity: 1; color: #c8f5d6; background: rgba(127, 191, 148, 0.1); }
+.t-corner .t-icon:focus-visible { outline: 2px solid #ffd166; outline-offset: 2px; }
+.title-menu { display: none; }
+body.on-title .title-menu {
+  position: fixed;
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(env(safe-area-inset-bottom) + 10px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 2px 22px;
+  font: 18px/1.2 'UmbralTerm', ui-monospace, monospace;
+}
+.title-menu .t-main { display: none; }
+.title-menu button:focus-visible { outline: 2px solid #ffd166; outline-offset: 2px; }
+/* Touch: Continue and New game as buttons, since there is no C or N key to press. */
+@media (pointer: coarse) {
+  body.on-title .title-menu .t-main { display: flex; flex: 1 1 100%; gap: 10px; margin-bottom: 6px; }
+  .title-menu .t-main button {
+    flex: 1;
+    min-height: 56px;
+    padding: 6px 12px;
+    border-radius: 7px;
+    display: grid;
+    place-content: center;
+    gap: 2px;
+    font: 23px/1.1 'UmbralTerm', ui-monospace, monospace;
+    font-weight: 400;
+    color: #9fe8b0;
+    background: #06120b;
+    border: 1px solid rgba(79, 184, 116, 0.42);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .title-menu .t-main button.lead { color: #fff2c9; border-color: rgba(255, 209, 102, 0.75); background: #120f05; }
+  .title-menu .t-main small { font-size: 17px; color: #d8c89a; }
+  .title-menu .t-main button:active { background: #133722; }
+}
+@media (pointer: coarse) {
+  .title-menu .t-long { display: none; }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  body.on-title .title-menu { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0; }
+  body.on-title .title-menu .t-main { flex-direction: column; flex: none; }
+}
+/* Landscape phones: one row along the bottom, links left and the way in on the right. */
+@media (pointer: coarse) and (orientation: landscape) {
+  /* A dark band, so the buttons never sit on the terminal's keyboard hints. */
+  body.on-title .title-menu {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 18px max(16px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 8px) max(16px, env(safe-area-inset-left));
+    background: linear-gradient(rgba(0, 0, 0, 0), #000 34%);
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+  body.on-title .title-menu .t-main { order: 2; flex: none; margin: 0; }
+  .title-menu .t-main button { min-height: 48px; min-width: 132px; font-size: 21px; }
+  .title-menu .t-main small { display: none; }
+}
+
+/* Settings on a portrait phone: text in the terminal, its buttons in a bar below. */
+.screen-bar { display: none; }
+/* The phone's narrow menus hide the status strip and the pad; their own bar takes the foot. */
+body.portrait-touch.on-narrow .m-hud, body.portrait-touch.on-narrow .m-controls, body.portrait-touch.on-narrow .m-chip { display: none !important; }
+body.portrait-touch.on-settings .screen-bar, body.portrait-touch.on-narrow .screen-bar {
+  position: fixed;
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(env(safe-area-inset-bottom) + 14px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.screen-bar button { flex: 1 0 auto; min-width: 44px; min-height: 52px; font: 21px/1.1 'UmbralTerm', ui-monospace, monospace; color: #9fe8b0; background: #06120b; border: 1px solid rgba(79, 184, 116, 0.42); border-radius: 7px; }
+.screen-bar .page-step { flex: 0 0 44px; }
+.screen-bar button:last-child { color: #fff2c9; border-color: rgba(255, 209, 102, 0.75); background: #120f05; }
+
+/* The story pages on a portrait phone: two buttons under the framed text. */
+.intro-panel { display: none; }
+body.portrait-touch.on-intro .intro-panel {
+  position: fixed;
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(env(safe-area-inset-bottom) + 14px);
+  display: flex;
+  gap: 10px;
+}
+.intro-panel button { flex: 1; }
+.intro-panel .begin { flex: 2; }
+.intro-panel button[hidden] { display: none; }
+.intro-panel button { min-height: 56px; font: 21px/1.1 'UmbralTerm', ui-monospace, monospace; color: #9fe8b0; background: #06120b; border: 1px solid rgba(79, 184, 116, 0.42); border-radius: 7px; }
+.intro-panel .begin { color: #fff2c9; border-color: rgba(255, 209, 102, 0.75); background: #120f05; }
+
+/* Shared character controls; character.css owns the responsive form. */
+.name-panel { display: none; }
+.name-panel h2 { margin: 0; font: 27px/1 var(--ph-term); font-weight: 400; color: var(--ph-ink); }
+.name-panel .np-step { display: grid; gap: 6px; }
+.name-panel h3 { margin: 0; font: 19px/1.2 var(--ph-term); font-weight: 400; color: var(--ph-gold); }
+.name-panel label { display: grid; gap: 4px; color: #9fb5a6; }
+.name-panel input {
+  min-height: 48px;
+  padding: 0 12px;
+  font: 24px/1 var(--ph-term);
+  color: #fff;
+  background: #000;
+  border: 1px solid var(--ph-line);
+  border-radius: 7px;
+}
+.name-panel input:focus-visible { outline: 2px solid var(--ph-gold); outline-offset: 1px; }
+.name-panel .classes, .name-panel .kits { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.name-panel .kits button { font-size: 17px; line-height: 1.15; }
+.name-panel .worship { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; }
+.name-panel .worship u { text-decoration: none; color: var(--ph-gold); }
+.name-panel .worship-note { margin: 0; font-size: 15px; line-height: 1.3; color: #9fb5a6; }
+.name-panel .gods { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; align-items: center; gap: 8px; }
+.name-panel .gods[hidden] { display: none; }
+.name-panel .gods p { margin: 0; text-align: center; }
+.name-panel .gods b { display: block; font-weight: 400; color: var(--ph-gold); }
+.name-panel .gods small { display: block; font-size: 16px; color: #9fb5a6; }
+.name-panel .gods button { font-size: 28px; }
+.name-panel button {
+  min-height: 52px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  font: 22px/1.1 var(--ph-term);
+  font-weight: 400;
+  color: var(--ph-ink-2);
+  background: var(--ph-fill);
+  border: 1px solid rgba(79, 184, 116, 0.32);
+  touch-action: manipulation;
+}
+.name-panel button[aria-pressed='true'] { color: #fff; border-color: var(--ph-ink); background: var(--ph-press); }
+.name-panel .blurb, .name-panel .kit-help { margin: 0; font-size: 17px; line-height: 1.25; color: #9fb5a6; }
+.name-panel .supplies { margin: 0; font-size: 16px; line-height: 1.25; color: #9fb5a6; }
+.name-panel .go { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+.name-panel .begin { color: #fff2c9; border-color: rgba(255, 209, 102, 0.75); background: #120f05; }
+.name-panel button:focus-visible { outline: 2px solid var(--ph-gold); outline-offset: 2px; }
+
+/* The end of a run on a portrait phone: what happened, and the way back. */
+.end-panel { display: none; }
+body.portrait-touch.on-end .end-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  gap: 8px;
+  padding: 16px 14px calc(env(safe-area-inset-bottom) + 12px);
+  background: #020704;
+  border-top: 1px solid var(--ph-line);
+  border-radius: 12px 12px 0 0;
+  font: 20px/1.2 var(--ph-term);
+  color: #d7e6dc;
+}
+.end-panel h2 { margin: 0; font: 27px/1.05 var(--ph-term); font-weight: 400; color: var(--ph-ink); }
+.end-panel.won h2 { color: var(--ph-gold); }
+.end-panel p { margin: 0; }
+.end-panel .sub { font-size: 18px; color: #9fb5a6; }
+.end-panel .cause { color: #ff8a7e; }
+.end-panel .rank { color: var(--ph-gold); }
+.end-panel .go { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.end-panel button {
+  min-height: 52px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  font: 22px/1.1 var(--ph-term);
+  font-weight: 400;
+  color: var(--ph-ink-2);
+  background: var(--ph-fill);
+  border: 1px solid rgba(79, 184, 116, 0.32);
+  touch-action: manipulation;
+}
+.end-panel .again, .end-panel .heir { color: #fff2c9; border-color: rgba(255, 209, 102, 0.75); background: #120f05; }
+/* After a death the heir leads, across the row, and the title is one choice among the others. */
+.end-panel .heir { grid-column: 1 / -1; }
+.end-panel .heir[hidden] { display: none; }
+.end-panel.heir-waits .again { color: var(--ph-ink-2); background: var(--ph-fill); border-color: rgba(79, 184, 116, 0.32); }
+.end-panel button:focus-visible { outline: 2px solid var(--ph-gold); outline-offset: 2px; }
+
+/* Watch mode with ?chrome=0: no controls, no links, just the screen. */
+body.no-chrome .touch-rail, body.no-chrome .m-hud, body.no-chrome .m-controls, body.no-chrome .m-chip, body.no-chrome .title-menu, body.no-chrome .t-corner, body.no-chrome .name-panel, body.no-chrome .end-panel, body.no-chrome .m-sheet { display: none !important; }
+body.no-chrome #game { cursor: none; }
+
+/* The title's author and license links: laid over the letters the terminal draws, so the text shows
+   through; a thin rule marks them on hover and a ring on focus. */
+.title-link {
+  position: fixed;
+  z-index: 2;
+  color: transparent;
+  font-size: 1px;
+  border-radius: 3px;
+  text-decoration: none;
+}
+.title-link:hover { box-shadow: inset 0 -2px 0 rgba(143, 192, 160, 0.7); }
+/* The key line's words are buttons; the word itself lights up under the mouse (drawn by the game). */
+.title-key { padding: 0; background: none; border: 0; cursor: pointer; }
+.title-link:focus-visible { outline: 2px solid #9fe8b0; outline-offset: 2px; }
+.title-link[hidden], body.no-chrome .title-link { display: none; }
+
+/* Attract mode (src/attract.ts): what is showing, and the arcade's prompt, along the bottom. */
+.attract-label { display: none; }
+body.attract .attract-label {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom) + 14px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  font: 18px/1.2 'UmbralTerm', ui-monospace, monospace;
+  letter-spacing: 0.12em;
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
+}
+body.attract .attract-label span { color: #b8a27a; }
+body.attract .attract-label b { color: #ffe08a; font-weight: normal; animation: attract-blink 1.6s steps(1) infinite; }
+@keyframes attract-blink { 50% { opacity: 0; } }
+
+/* Screen-reader-only live regions. */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* Semantic copies remain available to assistive technology; the terminal draws every menu. */
+#ui > .sr-screen { pointer-events: none; }
+.sr-screen[hidden] { display: none; }
+/* Visual cues: a brief high-contrast label for moments that matter (V toggles). */
+.cue {
+  position: fixed;
+  left: 50%;
+  top: calc(env(safe-area-inset-top) + 18%);
+  transform: translate(-50%, 8px);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 10px 22px;
+  border-radius: 10px;
+  font: 32px/1.1 'UmbralTerm', ui-monospace, monospace;
+  text-align: center;
+  color: #fff;
+  background: #000;
+  border: 3px solid #7fe0a0;
+  opacity: 0;
+  pointer-events: none !important;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.cue[data-tone='warn'] { border-color: #ffc861; color: #ffe2a8; }
+.cue[data-tone='bad'] { border-color: #ff6b5e; color: #ffd0cb; }
+.cue.on { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { .cue { transition: none; } }
+.title-menu [hidden] { display: none !important; }
+.m-chip b svg { width: 18px; height: 18px; shape-rendering: crispEdges; display: block; }
+/* The context button's row lets map taps through around the button itself. */
+#ui > .m-chip { pointer-events: none; }
+#ui > .m-chip button { pointer-events: auto; }
+
+/* The log can be opened without remembering its keyboard command. */
+.log-open { position: fixed; padding: 0; color: transparent; background: transparent; border: 1px solid transparent; border-radius: 3px; }
+.log-open:hover:not(:disabled) { background: rgba(79, 184, 116, 0.12); border-color: var(--ph-line); }
+.log-open[hidden] { display: none; }
+.log-open:focus-visible { outline: 2px solid var(--ph-gold); outline-offset: 2px; }
+
+/* Optional advice reserves its own space; combat messages keep their two lines. */
+.tutorial-tip { position: fixed; bottom: 0; left: 0; right: 0; display: flex; gap: 6px; padding: 4px 8px; background: #020805; border-top: 1px solid #476b54; }
+.tutorial-tip[hidden] { display: none; }
+.tutorial-tip button { min-height: 44px; min-width: 44px; padding: 6px 10px; color: #d8e6d4; background: #07180e; border: 1px solid #648b6b; border-radius: 4px; font: 18px/1.15 'UmbralTerm', monospace; }
+.tutorial-tip button:first-child { flex: 1; text-align: left; }
+.tutorial-tip button:focus-visible { outline: 2px solid #ffd166; outline-offset: 1px; }
+body.portrait-touch .tutorial-tip { position: static; padding: 4px 0 0; width: 100%; }
+body.portrait-touch .tutorial-tip button { font-size: 17px; }
+body.portrait-touch.on-narrow .screen-bar { flex-wrap: wrap; }
+body.portrait-touch.on-narrow .screen-bar button { padding: 8px; }
+
+body.portrait-touch.has-tutorial-tip .m-hud { height: auto; min-height: calc(env(safe-area-inset-top) + 136px); grid-template-rows: 44px 22px auto; padding-bottom: 6px; background: #000; }
+
+/* Looking leaves every map letter intact; an outline marks the selected square. */
+.look-cursor { position: fixed; box-sizing: border-box; border: 2px solid #ffe08a; outline: 1px solid #000; box-shadow: inset 0 0 0 1px #000; pointer-events: none !important; z-index: 1; }
+.look-cursor[hidden] { display: none; }
+.m-look-actions { display: none; }
+body.portrait-touch.looking .m-hud, body.portrait-touch.looking .m-acts { display: none !important; }
+body.portrait-touch.looking .m-look-actions { display: grid; grid-template-columns: repeat(2, minmax(44px, 1fr)); grid-template-rows: repeat(2, minmax(44px, 1fr)); gap: 6px; min-width: 0; }
+.m-look-actions button { min-width: 44px; min-height: 44px; padding: 4px; font: 19px/1.1 var(--ph-term); overflow-wrap: anywhere; }
+.m-look-actions button:last-child { color: var(--ph-gold); }
+
+/* Leaving hints off is a secondary choice beside the reader's next/export actions. */
+.screen-bar button[data-key='hints:off'] { color: #b5c6b9; border-color: #476b54; background: #07110b; }
+@media (max-width: 340px) {
+  body.portrait-touch.m-ingame .m-controls { gap: 8px; }
+  .m-pad { grid-template-columns: repeat(3, 44px); grid-auto-rows: 44px; gap: 4px; }
+  .m-acts { gap: 4px; }
+}
+body.looking .touch-rail { display: none !important; }
+
+/* Ambient from the title is the game alone; no input panels or transient controls. */
+body.watching.no-chrome #ui { display: none; }
+
+
+/* Only gameplay controls sit outside the rendered terminal. */
+#ui > :is(.title-menu, .name-panel, .end-panel, .intro-panel, .screen-bar) { position: absolute !important; width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; clip-path: inset(50%) !important; white-space: nowrap !important; border: 0 !important; }
+#ui > .sr-screen { clip-path: inset(50%); }
