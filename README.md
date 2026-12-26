@@ -97,13 +97,6 @@ plain terminal instead: the same 80×30 grid in the terminal font and each cell'
 the same controls, phone layout and saves, and no effects, looks or letter morphs. `?renderer=plain`
 asks for it on purpose.
 
-## Reference
-
-Selfawarewolf shares the engine but uses its own pack and build. Browser emulation does not
-establish physical-device or assistive-technology behavior.
-
-- [Game mechanics, title and seeds](docs/game-guide.md)
-
 ## License
 
 Code is available under the [MIT License](LICENSE). Third-party fonts in `public/fonts`
