@@ -14,7 +14,7 @@ function game(): Game {
   return g
 }
 
-const tablets: Mode[] = ['store', 'inv', 'info', 'spells', 'guide', 'history', 'lesson', 'help', 'settings', 'lookinfo', 'journal', 'encounter', 'more', 'name', 'note']
+const tablets: Mode[] = ['store', 'inv', 'info', 'spells', 'guide', 'history', 'lesson', 'help', 'settings', 'lookinfo', 'more', 'name', 'note']
 const picture = (mode: Mode, page = '[]') => ({ mode, page })
 
 describe('reading and choosing on a tablet', () => {
@@ -160,8 +160,6 @@ describe('reading and choosing on a tablet', () => {
       ['lesson', g => { g.lessonStep++ }],
       ['lesson', g => { g.menuScroll += 4 }],
       ['more', g => { g.menuScroll += 4 }],
-      ['journal', g => { g.menuScroll += 4 }],
-      ['encounter', g => { g.menuScroll += 4 }],
       ['dead', g => { g.menuScroll += 4 }],
       ['won', g => { g.menuScroll += 4 }],
       ['help', g => { g.helpPage++ }],

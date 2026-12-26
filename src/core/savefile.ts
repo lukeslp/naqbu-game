@@ -71,13 +71,11 @@ function readMeta(v: unknown): Meta | null {
   const estate = readEstate(m.estate)
   if (inherit === false || estate === false) return null
   if (m.gods !== undefined && typeof m.gods !== 'boolean') return null
-  if (m.journal !== undefined && (!Array.isArray(m.journal) || !m.journal.every(line => typeof line === 'string'))) return null
   if (m.lessons !== undefined && (!Array.isArray(m.lessons) || m.lessons.length > Object.keys(LESSONS).length || !m.lessons.every(isLesson))) return null
   const out: Meta = { deaths: m.deaths, wins: m.wins, lastName: m.lastName }
   if (inherit) out.inherit = inherit
   if (estate !== undefined) out.estate = estate
   if (m.gods !== undefined) out.gods = m.gods
-  if (m.journal !== undefined) out.journal = [...m.journal]
   if (m.lessons !== undefined) out.lessons = [...new Set(m.lessons)]
   return out
 }

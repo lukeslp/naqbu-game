@@ -87,16 +87,15 @@ describe('zooming the terminal', () => {
   })
 
   it('focuses only a player’s first downward Reed Marsh arrival, never Calm visuals', () => {
-    expect(firstMarshFocusUntil(1, true, 'down', true, false, false, 200)).toBe(200 + FIRST_MARSH_FOCUS_MS)
+    expect(firstMarshFocusUntil(1, true, 'down', true, false, 200)).toBe(200 + FIRST_MARSH_FOCUS_MS)
     for (const c of [
-      { depth: 1, first: true, via: 'start', owns: true, wolf: false, quiet: false },
-      { depth: 1, first: false, via: 'down', owns: true, wolf: false, quiet: false },
-      { depth: 1, first: true, via: 'down', owns: false, wolf: false, quiet: false },
-      { depth: 1, first: true, via: 'down', owns: true, wolf: true, quiet: false },
-      { depth: 1, first: true, via: 'down', owns: true, wolf: false, quiet: true },
-      { depth: 2, first: true, via: 'down', owns: true, wolf: false, quiet: false },
+      { depth: 1, first: true, via: 'start', owns: true, quiet: false },
+      { depth: 1, first: false, via: 'down', owns: true, quiet: false },
+      { depth: 1, first: true, via: 'down', owns: false, quiet: false },
+      { depth: 1, first: true, via: 'down', owns: true, quiet: true },
+      { depth: 2, first: true, via: 'down', owns: true, quiet: false },
     ]) {
-      expect(firstMarshFocusUntil(c.depth, c.first, c.via, c.owns, c.wolf, c.quiet, 200)).toBe(-1)
+      expect(firstMarshFocusUntil(c.depth, c.first, c.via, c.owns, c.quiet, 200)).toBe(-1)
     }
   })
 

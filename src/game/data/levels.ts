@@ -1,4 +1,3 @@
-import { WOLF } from '../pack'
 /**
  * One theme per depth. `chaos` (0..1) drives the eldritch effects; the depth itself selects the
  * rendering era in the shaders, so each level down looks one generation of graphics newer
@@ -83,6 +82,5 @@ export function themeFor(depth: number): LevelTheme {
 }
 
 export function depthLabel(depth: number): string {
-  if (WOLF) return depth === 0 ? 'Alder Street' : `Stop ${depth}`
   return depth === 0 ? 'Town' : `${depth * 50} ft`
 }

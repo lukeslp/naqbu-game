@@ -1,16 +1,9 @@
-import '../src/game/packs/apply'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { CHARSET, Term } from '../src/core/term'
 import { CLASSES, type ClassId } from '../src/game/data/classes'
-import { ITEM_BY_ID } from '../src/game/data/items'
 import { Game } from '../src/game/game'
 import { drawGame, kitGuidance, kitName, kitSupplies } from '../src/game/view'
 import { characterForm } from '../src/titleMenu'
-
-afterEach(() => {
-  vi.unstubAllEnvs()
-  vi.resetModules()
-})
 
 describe('choosing weapons before the descent', () => {
   it.each([
@@ -96,40 +89,5 @@ describe('choosing weapons before the descent', () => {
     expect(form).toContain('data-kit="0"')
     expect(form).toContain('data-kit="1"')
     expect(form).toContain('data-god="none"')
-  })
-
-  it('keeps the other game’s weapon names readable and its choices free of worship', async () => {
-    vi.stubEnv('VITE_GAME', 'wolf')
-    vi.resetModules()
-    await import('../src/game/packs/apply')
-    const { Game: WolfGame } = await import('../src/game/game')
-    const { CLASSES: wolfClasses } = await import('../src/game/data/classes')
-    const { drawGame: drawWolf, kitName: wolfKitName, kitSupplies: wolfSupplies } = await import('../src/game/view')
-    const { Term: WolfTerm } = await import('../src/core/term')
-    const { characterForm: wolfForm } = await import('../src/titleMenu')
-    expect(wolfForm()).not.toContain('Worship')
-    expect(wolfForm()).toContain('Scrapper')
-    expect(wolfForm()).toContain('Talker')
-    const g = new WolfGame({ deaths: 0, wins: 0, lastName: '' })
-    g.key('Enter')
-    const t = new WolfTerm()
-    for (const cls of Object.values(wolfClasses)) for (const [i, kit] of cls.kits.entries()) {
-      const name = wolfKitName(kit)
-      expect(name).not.toMatch(/[{}|]|Patru|Qaštu|Short sword/)
-      expect(name).toMatch(/knife|hammer|Umbrella/)
-      expect(name).toMatch(/slingshot|nail gun/)
-      expect(wolfSupplies(cls, kit)).not.toMatch(/[{}|]|Cure|Phase Door|rations/)
-      g.classChoice = cls.id
-      g.kitChoice = i
-      drawWolf(t, g, 0)
-      expect(Array.from({ length: 30 }, (_, y) => t.row(y)).join(' ')).not.toContain('Worship')
-      expect(wolfSupplies(cls, kit)).toContain('80-160 cash.')
-      drawWolf(t, g, 0, true)
-      expect(Array.from({ length: 30 }, (_, y) => t.row(y)).join(' ')).not.toContain('Worship')
-      g.newGame('Ready', 'wolf-weapons')
-      expect(g.readyToFire()).toBe(true)
-      expect(ITEM_BY_ID.get(kit.ammo!)?.kind).toBe('ammo')
-      g.mode = 'name'
-    }
   })
 })

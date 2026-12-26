@@ -8,8 +8,6 @@ import { T, type Item, type Level, type Message, type Monster, type Player } fro
 export const SAVE_VERSION = 3
 
 export interface SavedLevel {
-  layout?: Level['layout']
-  interactions?: Level['interactions']
   depth: number
   w: number
   h: number
@@ -68,7 +66,7 @@ const fromB64 = (s: string): Uint8Array => {
 
 export function packLevel(lv: Level): SavedLevel {
   return {
-    depth: lv.depth, w: lv.w, h: lv.h, layout: lv.layout, interactions: lv.interactions,
+    depth: lv.depth, w: lv.w, h: lv.h,
     tiles: toB64(lv.tiles), seen: toB64(lv.seen), lit: toB64(lv.lit), room: toB64(lv.room),
     rooms: lv.rooms, items: lv.items, up: lv.up, down: lv.down, labels: lv.labels, shrines: lv.shrines,
     monsters: lv.monsters.map(m => ({ ...m, def: m.def.id })),
@@ -78,7 +76,7 @@ export function packLevel(lv: Level): SavedLevel {
 export function unpackLevel(s: SavedLevel, defs: Map<string, Monster['def']>): Level {
   const room = fromB64(s.room)
   return {
-    depth: s.depth, w: s.w, h: s.h, layout: s.layout, interactions: s.interactions,
+    depth: s.depth, w: s.w, h: s.h,
     tiles: fromB64(s.tiles), seen: fromB64(s.seen), lit: fromB64(s.lit),
     room: new Int16Array(room.buffer, room.byteOffset, room.byteLength / 2).slice(),
     rooms: s.rooms, items: s.items, up: s.up, down: s.down, labels: s.labels, shrines: s.shrines,
@@ -142,12 +140,8 @@ function player(x: unknown, lv: SavedLevel): x is Player {
   if (!record(x.fx) || !['hero', 'haste', 'para', 'poison', 'confused', 'bless', 'recall'].every(k => count((x.fx as Record<string, unknown>)[k]))) return false
   if (!optional(x.cls, v => v === 'warrior' || v === 'asipu') ||
       !['sp', 'msp', 'returnDepth', 'lightBonus', 'sarur', 'furyUntil', 'below'].every(k => optional(x[k], count)) ||
-      !['godMode', 'metHer', 'ward', 'attuned', 'victor', 'brutal'].every(k => optional(x[k], bool)) || !optional(x.lastSpell, text) ||
+      !['godMode', 'ward', 'attuned', 'victor', 'brutal'].every(k => optional(x[k], bool)) || !optional(x.lastSpell, text) ||
       !optional(x.god, text) || !optional(x.prayedAt, integer)) return false
-  if (x.mood !== undefined) {
-    const m = x.mood
-    if (!record(m) || !finite(m.mood) || m.mood < 1 || m.mood > 5 || !finite(m.phase) || !finite(m.drive) || !finite(m.period) || m.period <= 0) return false
-  }
   if (!optional(x.baseMhp, v => finite(v) && v > 0)) return false
   if (x.boons !== undefined && (!record(x.boons) ||
       !['damage', 'accuracy', 'armor', 'health', 'light'].every(k => optional((x.boons as Record<string, unknown>)[k], v => finite(v) && v >= 0)))) return false
@@ -178,10 +172,9 @@ function level(x: unknown): x is SavedLevel {
   if (!items(x.items) || !x.items.every(i => inside(i.x, i.y))) return false
   if (!Array.isArray(x.monsters) || !x.monsters.every(m => record(m) && text(m.def) && inside(m.x, m.y) &&
       count(m.uid) && integer(m.hp, 0) && integer(m.mhp, 1) && bool(m.awake) && finite(m.energy) &&
-      integer(m.seenAt) && count(m.confused) && optional(m.held, count) && optional(m.shed, bool) && optional(m.talked, count) && optional(m.tamed, bool) && optional(m.served, count) && optional(m.lunge, point) && optional(m.lungeAt, integer))) return false
+      integer(m.seenAt) && count(m.confused) && optional(m.held, count) && optional(m.shed, bool) && optional(m.tamed, bool) && optional(m.served, count) && optional(m.lunge, point) && optional(m.lungeAt, integer))) return false
   if (!optional(x.labels, a => Array.isArray(a) && a.every(l => record(l) && inside(l.x, l.y) && text(l.text))) ||
       !optional(x.shrines, a => Array.isArray(a) && a.every(s => record(s) && inside(s.x, s.y) && text(s.god) && bool(s.used) && optional(s.omen, isOmen)))) return false
-  if (!optional(x.layout, text) || !optional(x.interactions, a => Array.isArray(a) && a.every(s => record(s) && inside(s.x, s.y) && text(s.id)))) return false
   const cells = x.w * x.h
   const tiles = bytes(x.tiles, cells), seen = bytes(x.seen, cells), lit = bytes(x.lit, cells), room = bytes(x.room, cells * 2)
   if (!tiles || !seen || !lit || !room) return false

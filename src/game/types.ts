@@ -1,6 +1,4 @@
 import type { MonsterDef } from './data/monsters'
-import type { MoodState } from './mood'
-import type { EncounterSpot } from './encounters'
 import type { ExplainTopic } from './history'
 
 export enum T {
@@ -53,8 +51,6 @@ export interface Monster {
   held?: number
   /** The Serpent has shed its skin (it does once, and is whole again). */
   shed?: boolean
-  /** Selfawarewolf: how many times you have spoken with her. */
-  talked?: number
   /** A Naqbu town dog that now trusts the hero. Older saves lack it. */
   tamed?: boolean
   /** A visitor's paid services so far (visitors.ts); older saves lack it. */
@@ -78,9 +74,6 @@ export interface Room {
 export interface Level {
   /** How many monsters the level was made with (the cap on wandering arrivals); not saved. */
   populated?: number
-  /** Optional authored layout and non-combat people or story objects. */
-  layout?: string
-  interactions?: EncounterSpot[]
   depth: number
   w: number
   h: number
@@ -112,9 +105,6 @@ export interface Effects {
 export interface Player {
   /** This run has had god mode on (a testing setting). */
   godMode?: boolean
-  /** Selfawarewolf: the mood (src/game/mood.ts), and whether you have reached her at the bottom. */
-  mood?: MoodState
-  metHer?: boolean
   /** The depth you last came up from into town: where the obelisk sends you back down to. */
   returnDepth?: number
   /**
@@ -213,10 +203,7 @@ export type GameEvent =
   | { t: 'load' }
   /** A setting changed on the settings screen; the host applies and saves it. */
   | { t: 'prefs' }
-  /** A journal observation changed; save only the player's own meta record. */
-  | { t: 'meta' }
   | { t: 'zoom'; step: -1 | 1 }
-  | { t: 'note' }
   /** Settings asks the host to export the game and character to a file, or load them from one. */
   | { t: 'saves'; op: 'export' | 'export-live' | 'load' | 'slots' | 'slot-save' | 'slot-load' | 'slot-delete'; slot?: number }
   /** Fetch the current app without discarding the player's saved game. */

@@ -102,7 +102,7 @@ export function createBot(game: Game, startRun: (seed: string) => void) {
   }
   const stepToward = (x: number, y: number) => {
     const p = game.p
-    const dist = distanceMap(game.lv, x, y, (cx, cy) => !game.encounterAt(cx, cy))
+    const dist = distanceMap(game.lv, x, y)
     let best: [number, number] | null = null
     let bestD = dist[idx(game.lv, p.x, p.y)]
     for (const [dx, dy] of NEAR) {
@@ -122,7 +122,7 @@ export function createBot(game: Game, startRun: (seed: string) => void) {
   /** The nearest seen, walkable cell that borders unexplored space. */
   const frontier = (): [number, number] | null => {
     const lv = game.lv
-    const dist = distanceMap(lv, game.p.x, game.p.y, (x, y) => !game.encounterAt(x, y))
+    const dist = distanceMap(lv, game.p.x, game.p.y)
     let best: [number, number] | null = null
     let bestD = Infinity
     for (let y = 1; y < lv.h - 1; y++) {

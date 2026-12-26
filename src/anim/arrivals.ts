@@ -5,7 +5,6 @@
  */
 import { COLS, F, ROWS, type Term } from '../core/term'
 import { MAP_H, MAP_W, MAP_X, MAP_Y } from '../game/mapgen'
-import { WOLF } from '../game/pack'
 import { type CellFx, mutable } from './layer'
 import { blend, paintCell } from './spells'
 
@@ -136,9 +135,8 @@ const theRoad = (cx: number, cy: number): CellFx => {
   }
 }
 
-/** The road at 200 ft; other depths and the other game have no map arrival overlay. */
+/** The road at 200 ft; other depths have no map arrival overlay. */
 export function placeArrival(depth: number, cx: number, cy: number): CellFx | null {
-  if (WOLF) return null
   if (depth === 4) return theRoad(cx, cy)
   return null
 }

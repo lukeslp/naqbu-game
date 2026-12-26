@@ -7,9 +7,6 @@ import { CLASSES } from './game/data/classes'
 import type { Game } from './game/game'
 import { NAME_HEADINGS, kitGuidance, kitName, kitSupplies, seedLine } from './game/view'
 import { PERSONAL_GODS, WORSHIP_NOTE } from './game/data/gods'
-import { WOLF } from './game/pack'
-import { moodText } from './game/moodtext'
-import { WOLF_ENDINGS, WOLF_EPITAPHS } from './game/packs/wolf/world'
 import './styles/character.css'
 import './styles/title.css'
 
@@ -32,7 +29,7 @@ export function characterForm(): string {
     '<section class="np-step" data-step="kit">' +
     '<div class="kits" role="group" aria-label="Starting gear" aria-describedby="np-kit-help np-supplies"><button type="button" data-kit="0" aria-pressed="true"></button><button type="button" data-kit="1" aria-pressed="false"></button></div>' +
     '<p id="np-kit-help" class="kit-help" aria-live="polite"></p><p id="np-supplies" class="supplies"></p></section>' +
-    (WOLF ? '' : '<section class="np-step" data-step="god">' +
+    ('<section class="np-step" data-step="god">' +
       `<div class="gods" role="group" aria-label="Personal god"><button type="button" data-god="none" aria-pressed="true"><b>No god</b><small>${esc(WORSHIP_NOTE)}</small></button>` +
       `${PERSONAL_GODS.map(god => `<button type="button" data-god="${god.id}" aria-pressed="false"><b>${esc(god.name)}</b><small>${esc(god.domain)}. ${esc(god.gift)}</small><small>Prayer: ${esc(god.prayer)}</small></button>`).join('')}</div></section>`) +
     '<section class="np-step" data-step="name"><label for="np-name">Your name</label>' +
@@ -52,7 +49,7 @@ export function mountTitleMenu(ui: HTMLElement, game: Game, press: (key: string)
   menu.innerHTML =
     '<div class="t-main"><button type="button" class="t-continue lead">Continue<small></small></button><button type="button" class="t-new">New game</button></div>' +
     '<div class="t-secondary"><button type="button" class="t-settings" data-key="S">settings</button>' +
-    (WOLF ? '<button type="button" class="t-journal" data-key="L">journal</button>' : '<button type="button" class="t-guide" data-key="G">item guide</button>') +
+    '<button type="button" class="t-guide" data-key="G">item guide</button>' +
     '<button type="button" class="t-ambient" data-key="A">ambient</button>' +
     '<button type="button" class="t-saves" data-key="V">saves</button></div>'
   const cont = menu.querySelector('.t-continue') as HTMLButtonElement
@@ -153,12 +150,11 @@ export function mountTitleMenu(ui: HTMLElement, game: Game, press: (key: string)
   const end = document.createElement('section')
   end.className = 'end-panel'
   end.setAttribute('aria-labelledby', 'ep-title')
-  end.innerHTML = `<h2 id="ep-title"></h2><div class="ep-lines"></div><div class="go"><button type="button" class="goon" hidden>Go on, below the Abzu</button><button type="button" class="heir" hidden>Your heir takes up the house</button>${WOLF ? '<button type="button" class="ep-journal">The journal</button>' : ''}<button type="button" class="again">Back to the title</button></div>`
+  end.innerHTML = `<h2 id="ep-title"></h2><div class="ep-lines"></div><div class="go"><button type="button" class="goon" hidden>Go on, below the Abzu</button><button type="button" class="heir" hidden>Your heir takes up the house</button><button type="button" class="again">Back to the title</button></div>`
   const endTitle = end.querySelector('h2') as HTMLElement
   const endLines = end.querySelector('.ep-lines') as HTMLElement
   const again = end.querySelector('.again') as HTMLButtonElement
   const heir = end.querySelector('.heir') as HTMLButtonElement
-  end.querySelector<HTMLButtonElement>('.ep-journal')?.addEventListener('click', () => press('K'))
   again.addEventListener('click', () => press('Escape'))
   heir.addEventListener('click', () => press('Enter'))
   const goOn = end.querySelector('.goon') as HTMLButtonElement
@@ -193,8 +189,6 @@ export function mountTitleMenu(ui: HTMLElement, game: Game, press: (key: string)
   form.querySelector<HTMLElement>('.back')!.dataset.key = 'Escape'
   introSkip.dataset.key = 'Tab'
   introBegin.dataset.key = 'Enter'
-  const endJournal = end.querySelector<HTMLElement>('.ep-journal')
-  if (endJournal) endJournal.dataset.key = 'K'
   again.dataset.key = 'Escape'
   heir.dataset.key = 'Enter'
 
@@ -204,16 +198,6 @@ export function mountTitleMenu(ui: HTMLElement, game: Game, press: (key: string)
     const who = esc(p.name || 'Nobody')
     const nums = `<p class="sub">${p.turns} turns · ${p.kills} kills · ${p.gold} gold</p>`
     const seed = game.seed ? `<p class="sub">${esc(seedLine(String(game.seed)))}</p>` : ''
-    if (WOLF) {
-      // Selfawarewolf: the ending you reached, or the stone from her side.
-      if (game.mode === 'won') {
-        const said = game.ending === 'release' ? WOLF_ENDINGS.release : WOLF_ENDINGS.confront
-        return [game.ending === 'release' ? 'You let her go' : 'You found them', said.map((l, i) => `<p>${esc(moodText(l, i === 0 ? game.endMood : 3))}</p>`).join('') + nums]
-      }
-      const stone = WOLF_EPITAPHS[game.depth] ?? WOLF_EPITAPHS[0] ?? []
-      const line = stone.length ? stone[(p.turns + p.kills) % stone.length] : ''
-      return [`Here lies ${who}`, `<p class="cause">${esc(moodText(line, 3))}</p><p class="sub">Stopped ${game.depth ? `at ${game.depth * 50} ft` : `on ${esc(game.townName())}`}.</p>${nums}`]
-    }
     if (game.mode === 'won')
       return ['You have slain Enki', `<p>${who}, level ${p.lvl} ${esc(game.classDef.name)}, carries the me out of the deep water and home to Eridu.</p>${nums}${seed}`]
     const where = game.depth ? `at ${game.depth * 50} ft` : 'in Eridu'
@@ -268,7 +252,7 @@ export function mountTitleMenu(ui: HTMLElement, game: Game, press: (key: string)
           lastClass = game.classChoice
           for (const b of classBtns) b.setAttribute('aria-pressed', String(b.dataset.cls === lastClass))
           const cls = CLASSES[game.classChoice]
-          blurb.textContent = [cls.blurb, ...(!WOLF ? [cls.rangedPerk] : [])].join(' ')
+          blurb.textContent = [cls.blurb, cls.rangedPerk].join(' ')
         }
         const kitState = `${game.classChoice}|${game.kitChoice}`
         if (kitState !== lastKit) {
@@ -301,7 +285,7 @@ export function mountTitleMenu(ui: HTMLElement, game: Game, press: (key: string)
         end.classList.toggle('won', mode === 'won')
         end.classList.toggle('heir-waits', game.heirWaiting)
         heir.hidden = !game.heirWaiting
-        goOn.hidden = WOLF || game.mode !== 'won'
+        goOn.hidden = game.mode !== 'won'
         // Keys are ignored for a moment after the end, so a held key does not skip it.
         again.disabled = heir.disabled = Date.now() - game.deathAt <= 1200
       }

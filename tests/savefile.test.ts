@@ -64,15 +64,6 @@ describe('save files', () => {
     expect(readSaveFile(JSON.stringify(a)).ok).toBe(true)
   })
 
-  it('keeps Selfawarewolf\'s journal across export and import, and refuses damaged entries', () => {
-    const m = { ...meta(), journal: ['The station was empty.', 'She looked back.'] }
-    const file = makeSaveFile(null, m, new Date())
-    const back = readSaveFile(JSON.stringify(file))
-    expect(back.ok && back.meta.journal).toEqual(m.journal)
-    const broken = { ...file, meta: { ...m, journal: ['A line', { text: 'not a line' }] } }
-    expect(readSaveFile(JSON.stringify(broken)).ok).toBe(false)
-  })
-
   it('checks inherited shelves and flavor values, while allowing a partial family flavor record', () => {
     const g = new Game(meta())
     g.newGame('Ea')

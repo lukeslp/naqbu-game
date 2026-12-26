@@ -1,4 +1,3 @@
-import { WOLF_EFFECT_TEXT } from './packs/wolf/vocabulary'
 /**
  * The town: its per-run layout seed, the buildings in it, shop stock that restocks on every
  * return and improves with the player's level and each shop's patronage, the bank, the home
@@ -11,7 +10,6 @@ import type { Rng } from '../core/rng'
 import { EFFECT_TEXT, ITEMS, ITEM_BY_ID, STORES } from './data/items'
 import { themeFor } from './data/levels'
 import { C, RARITY_COLOR, mealWords, type Game } from './game'
-import { WOLF } from './pack'
 import type { Item } from './types'
 import { CARAVAN_MARKUP, NANNI_DISCOUNT, closeVisitor, visitorBuilding, visitorKey, visitorMenu } from './visitors'
 
@@ -108,8 +106,6 @@ export const SPECIALS: Record<SpecialKind, Building> = {
   sage: { n: 9, kind: 'sage', name: "The Sage's Tower", sign: 'SAGE', owner: 'Adapa the Sage, who knows a little of everything' },
 }
 
-/** Who identifies things: the Sage, or Selfawarewolf's therapist (her name, without the note after it). */
-const sageName = () => (WOLF ? SPECIALS.sage.owner.split(',')[0] : 'the Sage')
 export const SHOP_SIGNS = ['GENERAL', 'ARMORY', 'WEAPONS', 'TEMPLE', 'ALCHEMY', 'MAGIC']
 
 /** Gold spent at a shop unlocks its tiers: deeper stock, better enchantments, a discount. */
@@ -266,7 +262,7 @@ export function identifyCost(it: Item): number {
 export function describeItem(g: Game, it: Item): string[] {
   const d = ITEM_BY_ID.get(it.id)!
   const lines: string[] = []
-  const effect = WOLF ? WOLF_EFFECT_TEXT[d.effect!] ?? EFFECT_TEXT[d.effect!] : EFFECT_TEXT[d.effect!]
+  const effect = EFFECT_TEXT[d.effect!]
   const tier = g.rarity(it)
   const tierName = ['Common', 'Fine', 'Rare', 'Epic', 'Legendary'][tier]
   if (d.kind === 'weapon') {
@@ -277,18 +273,18 @@ export function describeItem(g: Game, it: Item): string[] {
   } else if (d.kind === 'light') {
     lines.push(`Light source, radius ${d.radius}.`)
   } else if (d.kind === 'launcher') {
-    lines.push(`Launcher, x${d.mult} damage. Fires ${WOLF ? d.ammo === 'shot' ? 'ball bearings' : d.ammo === 'arrow' ? 'nails' : 'flare cartridges' : d.ammo === 'shot' ? 'iron shots' : d.ammo + 's'}.`, `About ${g.gearScore(it).toFixed(1)} damage a shot. ${g.rangedStatus(it)}.`, 'Equip makes this your Fire weapon. Aim once keeps your current equipment.')
+    lines.push(`Launcher, x${d.mult} damage. Fires ${d.ammo === 'shot' ? 'iron shots' : d.ammo + 's'}.`, `About ${g.gearScore(it).toFixed(1)} damage a shot. ${g.rangedStatus(it)}.`, 'Equip makes this your Fire weapon. Aim once keeps your current equipment.')
   } else if (d.kind === 'ammo') {
-    lines.push(`Ammunition, ${d.dice} damage, for ${WOLF ? d.ammo === 'shot' ? 'a slingshot' : d.ammo === 'arrow' ? 'a nail gun' : 'a flare gun' : d.ammo === 'shot' ? 'a sling' : d.ammo === 'arrow' ? 'a bow' : 'a crossbow'}.`, 'Most shots can be picked up again.')
+    lines.push(`Ammunition, ${d.dice} damage, for ${d.ammo === 'shot' ? 'a sling' : d.ammo === 'arrow' ? 'a bow' : 'a crossbow'}.`, 'Most shots can be picked up again.')
   } else if (d.kind === 'food') {
-    lines.push(WOLF ? `Medication reserve: about ${d.food ?? 0} turns. Taking it steadies the mood toward Even.` : `Food: ${mealWords(d.food ?? 0)}, about ${Math.round((d.food ?? 0) / 10) * 10} turns. You hold three meals at most; healing eats into them.`)
+    lines.push(`Food: ${mealWords(d.food ?? 0)}, about ${Math.round((d.food ?? 0) / 10) * 10} turns. You hold three meals at most; healing eats into them.`)
   } else if (d.kind === 'wand') {
     lines.push(`${effect} ${it.charges} charge${it.charges === 1 ? '' : 's'} left.`, 'Equip makes this your Fire weapon. Aim once keeps your current equipment.')
   } else if (g.known.has(d.id)) {
     lines.push(effect)
   } else {
     lines.push(`You do not know what this ${d.kind} does yet.`)
-    lines.push(d.kind === 'potion' ? WOLF ? 'A purchase identifies these; Dr. Imani can also explain them.' : 'Drink one to find out, or ask a Sage.' : 'Read one to find out, or ask a Sage.')
+    lines.push(d.kind === 'potion' ? 'Drink one to find out, or ask a Sage.' : 'Read one to find out, or ask a Sage.')
   }
   const slot = d.kind === 'launcher' || d.kind === 'wand' ? 'ranged' : d.kind === 'weapon' || d.kind === 'armor' || d.kind === 'light' ? d.kind : null
   if (slot) {
@@ -340,12 +336,6 @@ const digitKey = (i: number) => (i < 9 ? String(i + 1) : '0')
 const itemGlyph = (g: Game, it: Item) => ({ ch: ITEM_BY_ID.get(it.id)!.glyph, color: g.itemColor(it), tier: g.rarity(it) })
 
 export function buildingMenu(g: Game): Menu {
-  const menu = rawBuildingMenu(g)
-  if (!WOLF) return menu
-  return { ...menu, sub: g.fmt(menu.sub), hint: g.fmt(menu.hint), lines: menu.lines.map(line => ({ ...line, text: g.fmt(line.text), ...(line.note ? { note: g.fmt(line.note) } : {}) })) }
-}
-
-function rawBuildingMenu(g: Game): Menu {
   const town = g.town
   const b = buildingAt(town, g.storeN)
   const gold = (n: number) => `${n}`.padStart(6)
@@ -385,7 +375,7 @@ function rawBuildingMenu(g: Game): Menu {
       if (!g.p.inv.length) lines.push({ text: 'You have nothing to sell.', color: C.dim })
     }
     if (junk.length) lines.push({ text: '' }, { text: `J) Sell all junk (${junk.length} item${junk.length === 1 ? '' : 's'})`, key: 'J', color: C.good, right: gold(junkValue), rightColor: C.gold })
-    const tablet = b.n === 6 && b.kind === 'shop' && !WOLF && !town.nanni && g.p.inv.some(it => it.id === 'nanni')
+    const tablet = b.n === 6 && b.kind === 'shop' && !town.nanni && g.p.inv.some(it => it.id === 'nanni')
     if (tablet && !g.storeSell) lines.push({ text: '' }, { text: 'P) Give Ea-nasir the tablet from Nanni', key: 'P', color: C.gold })
     if (b.kind === 'shop' && tier < PATRON_STEPS.length - 1) {
       lines.push({ text: '' }, { text: `Spend ${PATRON_STEPS[tier + 1] - (town.spent[b.n] ?? 0)} more here to become ${PATRON_TITLES[tier + 1]}.`, color: C.dim })
@@ -412,7 +402,7 @@ function rawBuildingMenu(g: Game): Menu {
       const cost = PACK_UPGRADE[pack]
       lines.push({ text: `P) A bigger pack (${PACK_SLOTS[pack]} -> ${PACK_SLOTS[pack + 1]} slots)`, key: 'P', color: g.p.gold >= cost ? C.good : C.dim, right: gold(cost), rightColor: C.gold })
     }
-    if (!WOLF && !town.obelisk) {
+    if (!town.obelisk) {
       lines.push({ text: 'O) Raise an obelisk that sends you back down', key: 'O', color: g.p.gold >= OBELISK_COST ? C.good : C.dim, right: gold(OBELISK_COST), rightColor: C.gold })
     }
     return { title: `${b.n}. ${b.name}`, sub: `${b.owner} ${town.home.length}/${slots} slots used.`, tabs: { labels: ['Take', 'Store'], on: g.storeSell ? 1 : 0 }, lines, hint: 'TAB take/store · letter moves an item · ESC leave' }
@@ -494,7 +484,7 @@ function rawBuildingMenu(g: Game): Menu {
   }
   // Sage: identify unknown potions and scrolls (identifying one identifies them all).
   const unknown = g.p.inv.filter(it => (it.kind === 'potion' || it.kind === 'scroll') && !g.known.has(it.id))
-  const lines: MenuLine[] = [{ text: WOLF ? `Show ${sageName()} an unknown pill or note` : 'Show the Sage an unknown potion or scroll', color: C.dim }, { text: 'and learn what every one like it does.', color: C.dim }, { text: '' }]
+  const lines: MenuLine[] = [{ text: 'Show the Sage an unknown potion or scroll', color: C.dim }, { text: 'and learn what every one like it does.', color: C.dim }, { text: '' }]
   unknown.forEach(it => {
     const cost = identifyCost(it)
     lines.push({ text: `${g.invLetter(it)}) ${g.itemName(it)}`.slice(0, 50), glyph: itemGlyph(g, it), key: g.invLetter(it), color: g.p.gold >= cost ? C.text : C.dim, right: gold(cost), rightColor: C.gold })
@@ -529,7 +519,7 @@ export function buildingKey(g: Game, k: string): void {
     return
   }
   if (trades && k === 'J') return sellJunk(g, b)
-  if (b.n === 6 && b.kind === 'shop' && k === 'P' && !g.storeSell && !WOLF && !town.nanni) {
+  if (b.n === 6 && b.kind === 'shop' && k === 'P' && !g.storeSell && !town.nanni) {
     const tablet = p.inv.find(it => it.id === 'nanni')
     if (!tablet) return
     p.inv.splice(p.inv.indexOf(tablet), 1)
@@ -595,7 +585,7 @@ export function buildingKey(g: Game, k: string): void {
       g.sound('buy')
       return g.say(`The leatherworker sews you a bigger pack. It holds ${PACK_SLOTS[tier + 1]} things now, and scrolls weigh nothing.`, C.good)
     }
-    if (k === 'O' && !WOLF && !town.obelisk) {
+    if (k === 'O' && !town.obelisk) {
       if (p.gold < OBELISK_COST) return g.say('You cannot afford the masons.', C.warn)
       p.gold -= OBELISK_COST
       town.obelisk = true
@@ -667,17 +657,17 @@ export function buildingKey(g: Game, k: string): void {
     else if (it.hit <= it.dmg) it.hit++
     else it.dmg++
     g.sound('magic')
-    return g.say(WOLF ? `Hector finishes the work. ${g.itemName(it)}.` : `Your ${ITEM_BY_ID.get(it.id)!.name} glows. ${g.itemName(it)}.`, C.good)
+    return g.say(`Your ${ITEM_BY_ID.get(it.id)!.name} glows. ${g.itemName(it)}.`, C.good)
   }
   // Sage
   const it = invByLetter(g, k)
   if (!it || !(it.kind === 'potion' || it.kind === 'scroll') || g.known.has(it.id)) return
   const cost = identifyCost(it)
-  if (p.gold < cost) return g.say(WOLF ? `"The session is paid in advance," says ${sageName()}.` : '"Knowledge costs," says the Sage.', C.warn)
+  if (p.gold < cost) return g.say('"Knowledge costs," says the Sage.', C.warn)
   p.gold -= cost
   g.known.add(it.id)
   g.sound('magic')
-  g.say(`"That," says ${sageName()}, "is ${g.itemName({ ...it, qty: 1 })}."`, C.good)
+  g.say(`"That," says the Sage, "is ${g.itemName({ ...it, qty: 1 })}."`, C.good)
 }
 
 function invByLetter(g: Game, k: string): Item | undefined {

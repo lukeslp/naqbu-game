@@ -121,8 +121,8 @@ export function firstMarshFrame(frame: ViewFrame | null, col: number, row: numbe
 }
 
 /** Only a player's first downward Naqbu descent gets the brief opening frame. */
-export function firstMarshFocusUntil(depth: number, first: boolean, via: string, ownsRun: boolean, wolf: boolean, quiet: boolean, now: number): number {
-  return depth === 1 && first && via === 'down' && ownsRun && !wolf && !quiet ? now + FIRST_MARSH_FOCUS_MS : -1
+export function firstMarshFocusUntil(depth: number, first: boolean, via: string, ownsRun: boolean, quiet: boolean, now: number): number {
+  return depth === 1 && first && via === 'down' && ownsRun && !quiet ? now + FIRST_MARSH_FOCUS_MS : -1
 }
 
 /** Slide the window. Positive dx shows columns further to the right. */

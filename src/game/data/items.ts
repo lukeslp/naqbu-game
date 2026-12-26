@@ -1,7 +1,6 @@
 import type { Rng } from '../../core/rng'
 import { POTION_GLYPH, SCROLL_GLYPH } from '../../core/term'
 import type { Item, ItemKind } from '../types'
-import { WOLF } from '../pack'
 
 export type UseEffect =
   | 'heal15' | 'heal40' | 'heal100' | 'hero' | 'speed' | 'enlight' | 'poison' | 'sleep' | 'salt'
@@ -260,12 +259,6 @@ export function rollFlavors(rng: Rng): Flavors {
     if (it.kind === 'potion') {
       const [name, color] = colors[i++ % colors.length]
       potion.set(it.id, { name, color })
-    } else if (it.kind === 'scroll' && WOLF) {
-      // Selfawarewolf's notes are two torn scraps of someone's handwriting.
-      const a = rng.pick(SYLLABLES)
-      let b = rng.pick(SYLLABLES)
-      if (b === a) b = SYLLABLES[(SYLLABLES.indexOf(a) + 1) % SYLLABLES.length]
-      scroll.set(it.id, `${a} / ${b}`)
     } else if (it.kind === 'scroll') {
       const words = rng.int(2, 3)
       const title: string[] = []

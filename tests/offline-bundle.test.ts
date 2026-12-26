@@ -28,6 +28,7 @@ function build(name: string, env: Record<string, string>): string {
 
 const BUILDS: [string, Record<string, string>][] = [
   ['web', {}],
+  ['native', { VITE_NAQBU_SHELL: '1' }],
   ['appstore', { VITE_NAQBU_SHELL: '1', VITE_NAQBU_STORE: 'appstore', VITE_NAQBU_PRIVACY_URL: 'https://naqbu.com/privacy.html' }],
   ['play', { VITE_NAQBU_SHELL: '1', VITE_NAQBU_STORE: 'play', VITE_NAQBU_PRIVACY_URL: 'https://naqbu.com/privacy.html' }],
   ['itch', { VITE_NAQBU_EMBED: '1' }],
@@ -36,6 +37,9 @@ const BUILDS: [string, Record<string, string>][] = [
 describe('every build is offline', () => {
   it.each(BUILDS)('the %s build names no score service, no board and no install id', (name, env) => {
     const out = build(name, env)
+    const manifest = JSON.parse(readFileSync(join(out, 'manifest.webmanifest'), 'utf8'))
+    expect(manifest).toMatchObject({ name: 'Naqbu', short_name: 'Naqbu', start_url: './' })
+    expect(readFileSync(join(out, 'sw.js'), 'utf8')).toContain('naqbu-')
     // A build inside an app or another site is held to more: no privacy page, no page counter.
     const embedded = name !== 'web'
     expect(offlineFaults(out, { embedded })).toEqual([])
@@ -126,7 +130,10 @@ describe('every build is offline', () => {
 
   it('every build script runs the checks, and the iPhone archive reads the scripts for a handle, not only the stamp', () => {
     const scripts = JSON.parse(readFileSync('package.json', 'utf8')).scripts as Record<string, string>
-    for (const name of ['build', 'build:wolf', 'build:itch', 'build:native']) expect(scripts[name], name).toContain('node scripts/check-syntax.mjs')
+    expect(Object.keys(scripts).filter(key => key.startsWith('build:')).sort()).toEqual([
+      'build:appstore', 'build:itch', 'build:native', 'build:play',
+    ])
+    for (const name of ['build', 'build:itch', 'build:native']) expect(scripts[name], name).toContain('node scripts/check-syntax.mjs')
     for (const name of ['build:itch', 'build:native']) expect(scripts[name], name).toMatch(/check-offline\.mjs dist-\w+ --embedded/)
     for (const name of ['build:play', 'build:appstore']) expect(scripts[name], name).toMatch(/pnpm build:native && node scripts\/check-store\.mjs dist-native$/)
     expect(readFileSync('vite.config.ts', 'utf8')).toContain("target: ['es2022', 'safari15']")

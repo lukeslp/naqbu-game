@@ -8,7 +8,6 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/check-size.mjs && node scripts/check-syntax.mjs && node scripts/check-offline.mjs",
-    "build:wolf": "tsc --noEmit && VITE_GAME=wolf vite build --outDir dist-wolf --emptyOutDir && node scripts/check-size.mjs dist-wolf && node scripts/check-syntax.mjs dist-wolf && node scripts/stamp.mjs dist-wolf",
     "build:itch": "tsc --noEmit && VITE_NAQBU_EMBED=1 vite build --outDir dist-itch --emptyOutDir && node scripts/check-size.mjs dist-itch && node scripts/check-syntax.mjs dist-itch && node scripts/check-offline.mjs dist-itch --embedded && node scripts/stamp.mjs dist-itch",
     "build:native": "tsc --noEmit && VITE_NAQBU_SHELL=1 vite build --outDir dist-native --emptyOutDir && node scripts/check-size.mjs dist-native && node scripts/check-syntax.mjs dist-native && node scripts/check-offline.mjs dist-native --embedded && node scripts/stamp.mjs dist-native && rm -rf dist-native/guide dist-native/screenshots dist-native/og.png",
     "build:play": "VITE_NAQBU_STORE=play VITE_NAQBU_PRIVACY_URL=https://naqbu.com/privacy.html pnpm build:native && node scripts/check-store.mjs dist-native",

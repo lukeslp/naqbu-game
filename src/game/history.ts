@@ -1,5 +1,4 @@
 import type { Message } from './types'
-import { WOLF } from './pack'
 
 /** Short notes attached to the event that needs them, never guessed from its words. */
 export const EXPLANATIONS = {
@@ -66,12 +65,12 @@ export function historyWrap(text: string, width: number): string[] {
 /** One layout for the terminal and its page controls. Reading never edits the run. */
 export function historyPage(messages: Message[], topic: ExplainTopic | null, scroll: number, compact = false, pageRows = HISTORY_PAGE_ROWS) {
   const width = compact ? 36 : 76
-  const note = topic && !WOLF ? EXPLANATIONS[topic] : null
+  const note = topic ? EXPLANATIONS[topic] : null
   const rows: HistoryLine[] = note
     ? note.paragraphs.flatMap(text => [...historyWrap(text, width).map(text => ({ text })), { text: '' }])
     : messages.flatMap((m, i) => [
       ...historyWrap(m.text, width).map(text => ({ text, color: m.color, message: i })),
-      ...(!WOLF && isExplainTopic(m.explain) ? [{ text: `Explain: ${EXPLANATIONS[m.explain].title}`, key: `explain:${i}` }] : []),
+      ...(isExplainTopic(m.explain) ? [{ text: `Explain: ${EXPLANATIONS[m.explain].title}`, key: `explain:${i}` }] : []),
     ])
   if (!rows.length) rows.push({ text: 'No messages yet.' })
   const last = Math.max(0, rows.length - pageRows)

@@ -18,7 +18,6 @@ import './shapes-sacred'
 import './shapes-architecture'
 import './shapes-geometry'
 import './shapes-title'
-import './shapes-modern'
 
 export * from './shapes-core'
 export { SCRAMBLE_LETTERS, scrambleLength, scrambleWord, wordPoints } from './shapes-title'

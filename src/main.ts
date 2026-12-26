@@ -1,8 +1,6 @@
-// First: lays the build's game pack over the data before anything reads it (Naqbu has none).
-import './game/packs/apply'
 import { mountTutorialTip } from './tutorialUi'
 import './styles/main.css'
-import { COLS, F, ROWS, Term, textHook, glyphHtml, POTION_GLYPH, SCROLL_GLYPH } from './core/term'
+import { COLS, F, ROWS, Term, glyphHtml, POTION_GLYPH, SCROLL_GLYPH } from './core/term'
 import { SLOT_COUNT, clearRun, deleteSlot, loadMeta, loadRun, loadSettings, readSlot, replaceSaves, saveMeta, saveRun, saveSettings, writeSlot } from './core/save'
 import { SAVE_FILE_MAX_BYTES, makeSaveFile, readSaveFile, saveFileName } from './core/savefile'
 import { isSaveData } from './game/persist'
@@ -27,10 +25,7 @@ import { objectFrame } from './anim/object-frame'
 import { ITEM_BY_ID } from './game/data/items'
 import { decodeText } from './anim/decode'
 import { TEXT_STYLE_BY_LABEL } from './anim/textfx'
-import { WOLF } from './game/pack'
 import { MapZoom, ZOOM_KEY, doubleTap, firstMarshFocusUntil, firstMarshFrame, openFloor, wheelPixels, type Tap } from './zoom'
-import { moodNow, moodSource } from './game/moodtext'
-import { createSanity } from './fx/sanity'
 import { placeArrival } from './anim/arrivals'
 import { inkFx, sunSweepFx } from './anim/clockfx'
 import { SPELLBOOK } from './anim/spells-book'
@@ -50,11 +45,6 @@ const LEVEL_EMBLEMS: Record<number, string> = {}
 const PLACE_MODES = new Set(['play', 'dir', 'stairs'])
 /** How far a screen grade replaces the colors: enough to set the mood, not enough to hide a monster's color. */
 const GRADE_MIX = 0.6
-/** Selfawarewolf: the screen grade for each mood, low to high, and how strongly it takes the screen. */
-const MOOD_GRADES = ['ink', 'basalt', 'none', 'sunset', 'carnelian']
-const MOOD_GRADE_MIX = [0.85, 0.6, 0.6, 0.55, 0.75]
-/** Selfawarewolf: racing, swells come soon and often (seconds). */
-const WOLF_SWELL = { first: [6, 14] as const, between: [14, 30] as const }
 import { fireGlyph, menuRowsForFold, mountPortraitControls, pixelIcon, quickUse } from './mobile'
 import { mountTitleMenu } from './titleMenu'
 import { mountScreenReader } from './screenReader'
@@ -289,9 +279,6 @@ async function boot(): Promise<void> {
     } catch {
       note('That saved run could not be restored. Your saved game has not changed.')
       return false
-    } finally {
-      // A test restoration must not become the source of Selfawarewolf's changing words.
-      if (WOLF) moodSource(() => game.moodLv())
     }
     if (ask && !confirm(`Load ${read.summary}?\n\nThis replaces the run and the record (deaths, wins, the estate) saved ${SAVED_HERE}.`)) return false
     const result = replaceSaves(read.run, read.meta)
@@ -553,8 +540,8 @@ async function boot(): Promise<void> {
           audio.setChaos(themeFor(e.depth).chaos)
           if (e.depth === 1 && e.first && !quiet()) reveal = fxNow
           // A player's first descent gets a closer look at the Reed Marsh while its walls draw in.
-          // It is a frame only: demos, restores and Selfawarewolf keep their own camera rules.
-          firstMarshFocus = firstMarshFocusUntil(e.depth, e.first, e.via ?? '', ownsRun(), WOLF, quiet(), fxNow)
+          // It is a frame only: demos and restores keep their own camera rules.
+          firstMarshFocus = firstMarshFocusUntil(e.depth, e.first, e.via ?? '', ownsRun(), quiet(), fxNow)
           // The road draws itself out at 200 ft on first arrival and each descent.
           // The Seven Gates have no overlay; no depth turns an emblem now.
           {
@@ -582,15 +569,9 @@ async function boot(): Promise<void> {
           saveSettings(settings)
           if (!watching) saveMeta(meta)
           break
-        case 'note':
-          try { localStorage.setItem('selfawarewolf-note-v1', '1') } catch { /* remembered for this visit */ }
-          break
         case 'zoom':
           if (document.body.classList.contains('portrait-touch')) mobile.zoom(e.step)
           else { const p = playerCell(); if (p) { zoom.wheel(e.step * 150, p.x, p.y, p); saveZoom() } }
-          break
-        case 'meta':
-          if (ownsRun()) saveMeta(meta)
           break
         case 'cue': showCue(e.text, e.tone); break
         case 'upgrade': {
@@ -727,10 +708,6 @@ async function boot(): Promise<void> {
     processEvents()
   }
 
-  // The first-visit note uses the same terminal as the rest of the game.
-  if (WOLF && !watching) {
-    try { if (localStorage.getItem('selfawarewolf-note-v1') !== '1') game.mode = 'note' } catch { game.mode = 'note' }
-  }
 
   window.addEventListener('keydown', e => {
     audio.unlock()
@@ -1027,7 +1004,7 @@ async function boot(): Promise<void> {
   const titleLinks = TITLE_FOOT_LINKS.filter(line => line.href).map((line): { a: HTMLElement; line: typeof line } => {
     // In a downloaded app the license is a page of the game, with Back on it: followed as a link,
     // the text file would take the game's place in the window and an iPhone has no way back.
-    if (SHELL && !WOLF && line === TITLE_LICENSE) {
+    if (SHELL && line === TITLE_LICENSE) {
       const button = document.createElement('button')
       button.type = 'button'
       button.className = 'title-link title-key'
@@ -1071,10 +1048,6 @@ async function boot(): Promise<void> {
   attractLabel.className = 'attract-label'
   attractLabel.setAttribute('aria-hidden', 'true')
   ui.append(attractLabel)
-  // Selfawarewolf's episodes at the ends of the mood (fx/sanity.ts); never in calm or reduced motion.
-  // Selfawarewolf: whatever reaches the screen with a mood mark still in it reads in the mood you are in.
-  if (WOLF) textHook.fn = moodNow
-  const sanity = WOLF ? createSanity({ game, scene, fx, ui, canvas, quiet: () => quiet(), now: () => fxNow }) : null
   const attract = createAttract({
     allowed: () => game.mode === 'title' && !watching && !quiet() && !document.hidden && !fx.playing('screen'),
     demo: depth => {
@@ -1230,19 +1203,16 @@ async function boot(): Promise<void> {
         scene.particle(sp.x + Math.floor(Math.random() * sp.w), sp.y, { glyph: sp.glyph, color: sp.color, life: 2.2 + Math.random(), vx: (Math.random() - 0.5) * 0.3, vy: -(0.5 + Math.random() * 0.3), scale: 0.8 })
       }
     }
-    // Selfawarewolf: the mood grades the screen, not the place (grey low, warm high, the place's own level).
-    const lv = game.moodLv()
-    const grade = WOLF && style ? MOOD_GRADES[lv - 1] : style?.grade
+    const grade = style?.grade
     scene.tuning.look = style ? Math.max(0, SCREEN_GRADES.findIndex(l => l.id === grade)) : 0
-    scene.tuning.lookMix = WOLF ? MOOD_GRADE_MIX[lv - 1] : GRADE_MIX
+    scene.tuning.lookMix = GRADE_MIX
     // Its renderer theme: Dumuzi's dream at 150, 350 and 500 ft.
     // Parallax only on the water levels: the mouse's sway, a phone's tilt, and tipping the map.
     // A gentle drift where the place has one (100 ft), and a swell now and then on the heavy water levels.
-    // Selfawarewolf: up, the view drifts; racing, it swells often; at either end, Dumuzi's dream.
-    scene.drift = (WOLF ? lv === 4 && !!style : style?.drift) && game.mode === 'play' ? 1 : 0
+    scene.drift = (style?.drift) && game.mode === 'play' ? 1 : 0
     // A swell now and then, not often, on the heavy water levels (never in calm; paused off the map).
-    const swellHere = (WOLF ? lv === 5 && !!style && game.depth > 0 : !!style?.swell) && game.mode === 'play' && !quiet()
-    const swellTimes = WOLF ? WOLF_SWELL : SWELL
+    const swellHere = (!!style?.swell) && game.mode === 'play' && !quiet()
+    const swellTimes = SWELL
     // A new level starts the wait afresh; a menu or a prompt only pauses it.
     if (game.lv !== swellLevelId) {
       swellLevelId = game.lv
@@ -1264,8 +1234,7 @@ async function boot(): Promise<void> {
       }
     }
     scene.themes.relief = style?.theme === 'relief'
-    scene.themes.dream = WOLF ? !!style && game.depth > 0 && (lv === 1 || lv === 5) : style?.theme === 'dream'
-    sanity?.tick(now, lv)
+    scene.themes.dream = style?.theme === 'dream'
     if (scene.themes.dream) scene.setLitMask(litMask(game, litCells))
     if (sheetPending) {
       sheetPending = false
@@ -1375,7 +1344,7 @@ async function boot(): Promise<void> {
   // Handle for the headless scripts (smoke, era tour, social card). A store's app carries none:
   // only a build made on purpose for a check (VITE_NAQBU_HANDLE, which the stamp records and the
   // iOS archive refuses) keeps it there.
-  if (!STORE_BUILD || TEST_HANDLE) (window as unknown as { __umbral: unknown }).__umbral = { game, scene, fx, processEvents, monsters: MONSTER_BY_ID, fxNow: () => fxNow, attract, sanity, framedBox: () => (fx.current('box') === frameFx ? framedBox : null), menuMorph: MENU_MORPH, frameMorph: FRAME_MORPH, showObject }
+  if (!STORE_BUILD || TEST_HANDLE) (window as unknown as { __umbral: unknown }).__umbral = { game, scene, fx, processEvents, monsters: MONSTER_BY_ID, fxNow: () => fxNow, attract, framedBox: () => (fx.current('box') === frameFx ? framedBox : null), menuMorph: MENU_MORPH, frameMorph: FRAME_MORPH, showObject }
 }
 
 void boot()

@@ -1,4 +1,3 @@
-import '../src/game/packs/apply'
 import { describe, expect, it } from 'vitest'
 import { Term } from '../src/core/term'
 import { Game, SETTINGS_PAGE_SIZE } from '../src/game/game'

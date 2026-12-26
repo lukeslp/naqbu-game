@@ -1,11 +1,6 @@
 import type { Meta } from '../game/game'
-import { WOLF } from '../game/pack'
 
-/**
- * Each game keeps its own run and record: both are served from one site, so one browser holds both.
- * Naqbu keeps the slot it has always used; Selfawarewolf has its own. Settings are shared.
- */
-const SLOT = WOLF ? 'selfawarewolf' : 'umbral'
+const SLOT = 'umbral'
 const META_KEY = `${SLOT}.meta.v1`
 const SETTINGS_KEY = 'umbral.settings.v1'
 

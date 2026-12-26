@@ -3,7 +3,6 @@
 // color or title is which still has to be found out each run.
 import { EFFECT_TEXT, ITEMS, type ItemDef } from './data/items'
 import { mealWords } from './game'
-import { WOLF } from './pack'
 
 export interface GuideTab {
   label: string
@@ -52,7 +51,6 @@ const POTION_COLOR = 0xd890ff
 
 /** What the guide calls a thing: its full name, with Potion, Scroll or Wand of in front. */
 export function guideName(d: ItemDef): string {
-  if (WOLF) return d.name
   if (d.kind === 'potion') return d.called ? d.called.one.replace(/^an? /, '') : `Potion of ${d.name}`
   if (d.kind === 'scroll') return `Scroll of ${d.name}`
   if (d.kind === 'wand') return `Wand of ${d.name}`

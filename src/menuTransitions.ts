@@ -2,7 +2,7 @@ import type { Game, Mode, Presentation } from './game/game'
 import { rectCenter, unionRect, type MorphEase, type MorphRect, type MorphStyle } from './render/morph'
 
 /** Reading and choosing happen on a still tablet, in either layout. */
-const TABLETS = new Set<string>(['store', 'inv', 'info', 'spells', 'guide', 'history', 'lesson', 'help', 'settings', 'saves', 'lookinfo', 'journal', 'encounter', 'more', 'name', 'note'])
+const TABLETS = new Set<string>(['store', 'inv', 'info', 'spells', 'guide', 'history', 'lesson', 'help', 'settings', 'saves', 'lookinfo', 'more', 'name', 'note'])
 
 export const isTablet = (mode: string): boolean => TABLETS.has(mode)
 
@@ -71,10 +71,9 @@ export function menuSnapshot(g: Game): MenuSnapshot {
     case 'spells': page = [g.menuScroll]; break
     case 'guide': page = [g.guideTab, g.guideScroll, g.menuScroll]; break
     case 'history': page = [g.historyTopic, g.historyScroll, g.menuScroll]; break
-    case 'encounter': page = [g.encounterId, g.encounterReply, g.menuScroll]; break
     case 'name': page = [g.nameStep]; break
     case 'intro': page = [g.introStep]; break
-    case 'journal': case 'lookinfo': case 'more': case 'note': page = [g.menuScroll]; break
+    case 'lookinfo': case 'more': case 'note': page = [g.menuScroll]; break
     case 'lesson': page = [g.lessonTopic, g.lessonStep, g.menuScroll]; break
     case 'help': page = [g.helpPage, g.menuScroll]; break
     case 'settings': page = [g.settingsPage]; break

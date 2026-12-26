@@ -22,7 +22,7 @@ export const APP_STORE = import.meta.env.VITE_NAQBU_STORE === 'appstore'
 export const STORE_BUILD = PLAY || APP_STORE
 export const EMBEDDED = SHELL || !!import.meta.env.VITE_NAQBU_EMBED
 export const TEST_HANDLE = !!import.meta.env.VITE_NAQBU_HANDLE
-export const PRIVACY_URL: string = import.meta.env.VITE_NAQBU_PRIVACY_URL || (import.meta.env.VITE_GAME === 'wolf' ? '' : 'https://naqbu.com/privacy.html')
+export const PRIVACY_URL: string = import.meta.env.VITE_NAQBU_PRIVACY_URL || 'https://naqbu.com/privacy.html'
 /** Where saves are kept, as the game says it: a downloaded app is not a browser. */
 export const SAVED_HERE = SHELL ? 'on this device' : 'in this browser'
 

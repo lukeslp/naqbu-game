@@ -222,7 +222,7 @@ describe('a store build', () => {
     const license = readFileSync(new URL('../LICENSE', import.meta.url), 'utf8')
     const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8')
     // The title's link is a button there, pressing the game's own key, never an address to follow.
-    expect(main).toContain("if (SHELL && !WOLF && line === TITLE_LICENSE) {")
+    expect(main).toContain("if (SHELL && line === TITLE_LICENSE) {")
     expect(main).toContain("button.addEventListener('click', () => press('title:license'))")
     // In a browser the key does nothing: the link opens the text file, as it always has.
     const web = fresh()

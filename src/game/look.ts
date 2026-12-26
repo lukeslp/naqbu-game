@@ -1,7 +1,4 @@
 import type { Game } from './game'
-import { encounterDef } from './encounters'
-import { WOLF } from './pack'
-import { themeFor } from './data/levels'
 import { SHRINE_GODS } from './data/gods'
 import { MONSTER_BY_ID } from './data/monsters'
 import { inBounds, idx } from './mapgen'
@@ -30,9 +27,9 @@ function terrain(g: Game, x: number, y: number, visible: boolean): SpotDescripti
     case T.PERM: case T.WALL: case T.SECRET: return { title: 'Wall', paragraphs: [] }
     case T.DOOR: return { title: 'Closed door', paragraphs: ['Walk into the door to open it.'] }
     case T.OPEN: return { title: 'Open door', paragraphs: [] }
-    case T.DOWN: if (WOLF) return { title: `Way to ${themeFor(g.depth + 1).title}`, paragraphs: ['Stand here and choose Onward.'] }; return { title: 'Stairs down', paragraphs: ['A way to the next floor below.'] }
-    case T.UP: if (WOLF) return { title: `Way back to ${themeFor(g.depth - 1).title}`, paragraphs: ['Stand here and choose Back.'] }; return { title: 'Stairs up', paragraphs: ['A way toward the surface.'] }
-    case T.LAVA: if (WOLF) return { title: 'Deep water', paragraphs: ['The water blocks the way.'] }; return { title: 'Lava', paragraphs: ['Lava blocks the way.'] }
+    case T.DOWN: return { title: 'Stairs down', paragraphs: ['A way to the next floor below.'] }
+    case T.UP: return { title: 'Stairs up', paragraphs: ['A way toward the surface.'] }
+    case T.LAVA: return { title: 'Lava', paragraphs: ['Lava blocks the way.'] }
     case T.SHRINE: {
       const shrine = visible ? g.lv.shrines?.find(s => s.x === x && s.y === y) : undefined
       const god = shrine && SHRINE_GODS.find(d => d.id === shrine.god)
@@ -57,7 +54,7 @@ function creature(g: Game, m: Monster, visible: boolean): SpotDescription {
 }
 
 function itemDetails(g: Game, item: Item): string[] {
-  if (item.kind === 'gold') return [WOLF ? 'Loose cash on the ground.' : 'Gold lying on the ground.']
+  if (item.kind === 'gold') return ['Gold lying on the ground.']
   // Even a sale price can identify an unknown potion. Only its visible name is safe here.
   if ((item.kind === 'potion' || item.kind === 'scroll') && !g.known.has(item.id)) return [`You do not know what this ${item.kind} does yet.`]
   return describeItem(g, item)
@@ -75,9 +72,6 @@ export function describeSpot(g: Game, x: number, y: number): SpotDescription {
     return { title: g.p.name, paragraphs: ['You are here.', ...items.map(it => `At your feet: ${g.itemName(it)}.`)] }
   }
   if (!seen) return { title: 'Unexplored', paragraphs: ['You have not seen this square.'] }
-  const spot = g.encounterAt(x, y)
-  const encounter = spot && encounterDef(spot.id)
-  if (encounter) return { title: encounter.name, paragraphs: [visible ? g.fmt(encounter.scene) : 'You remember this spot.', 'Approach to talk or examine.'] }
   const ground = terrain(g, x, y, visible)
   if (!visible) return { title: ground.title, paragraphs: ['Remembered terrain. You cannot see what is here now.'] }
   // The last item is the one drawn on top when several things share a square.
@@ -98,7 +92,6 @@ export function lookTargets(g: Game): LookTarget[] {
     if (validSpot(g, x, y) && (x !== g.p.x || y !== g.p.y)) points.set(idx(g.lv, x, y), { x, y })
   }
   for (const m of g.lv.monsters) if (m.hp > 0 && g.monsterVisible(m)) add(m.x, m.y)
-  for (const s of g.lv.interactions ?? []) if (g.canSee(s.x, s.y) && encounterDef(s.id)) add(s.x, s.y)
   for (const it of g.lv.items) if (g.canSee(it.x, it.y) && g.lv.seen[idx(g.lv, it.x, it.y)]) add(it.x, it.y)
   for (let y = 0; y < g.lv.h; y++) for (let x = 0; x < g.lv.w; x++) {
     const tile = g.lv.tiles[idx(g.lv, x, y)]

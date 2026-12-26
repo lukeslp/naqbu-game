@@ -12,13 +12,12 @@
  *   calls him to wherever you read it.
  *
  * Their state lives on the figure (`Monster.served`) and in `town.stock[13]` (the caravan's
- * goods), so a save keeps it. Selfawarewolf has no visitors.
+ * goods), so a save keeps it.
  */
 import { ITEMS, ITEM_BY_ID, type UseEffect } from './data/items'
 import { MONSTER_BY_ID, type VisitorKind } from './data/monsters'
 import { C, type Game } from './game'
 import { MAX_DEPTH } from './data/levels'
-import { WOLF } from './pack'
 import type { Building, Menu, MenuLine } from './town'
 import type { Item, Monster } from './types'
 
@@ -330,5 +329,3 @@ export const NANNI_LINES = [
   'Nanni would like to know what Ea-nasir takes him for.',
   'It is not addressed to you. Ea-nasir keeps the Magic Shop in Eridu.',
 ]
-
-export const visitorsOn = () => !WOLF

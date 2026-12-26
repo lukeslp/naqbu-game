@@ -22,10 +22,6 @@ import { T, type Item, type Level } from './game/types'
 import { PRAYER_COOLDOWN, SHRINE_GODS } from './game/data/gods'
 import { NARROW_MODES, TITLE_NAME_X0, hungerState, statusParts } from './game/view'
 import type { TerminalScene } from './render/scene'
-import { WOLF } from './game/pack'
-import { moodNow } from './game/moodtext'
-import { MOOD_COLORS } from './game/packs/wolf/rules'
-import { WOLF_TEXT } from './game/packs/wolf/world'
 import type { CellRect } from './anim/object-frame'
 import { bookSplit, foldState, laptopSplit, menuWindow, innerScreen } from './duo'
 
@@ -43,9 +39,9 @@ const HOLD_TO_RUN_MS = 320
 export const CHIP_ARM_MS = 250
 
 /** Terminal menus that Android Back closes with the same Escape command as a keyboard. */
-export const SHEET_MODES = ['inv', 'info', 'store', 'spells', 'help', 'history', 'lesson', 'look', 'lookinfo', 'journal', 'encounter', 'more', 'guide', 'settings', 'saves', 'intro', 'name', 'note'] as const
+export const SHEET_MODES = ['inv', 'info', 'store', 'spells', 'help', 'history', 'lesson', 'look', 'lookinfo', 'more', 'guide', 'settings', 'saves', 'intro', 'name', 'note'] as const
 const MAP_MODES = ['play', 'dir', 'stairs', 'look']
-const SHARED_READER_MODES = ['history', 'lesson', 'lookinfo', 'journal', 'encounter', 'settings', 'saves', 'intro', 'note', 'more']
+const SHARED_READER_MODES = ['history', 'lesson', 'lookinfo', 'settings', 'saves', 'intro', 'note', 'more']
 
 export type Pref = 'calm' | 'cues' | 'hints' | 'cleanDisplay'
 
@@ -63,8 +59,7 @@ export interface PhoneHost {
 }
 
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0')
-// Selfawarewolf's names read by the mood here too, as on the canvas.
-const esc = (s: string) => (WOLF ? moodNow(s) : s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!)
+const esc = (s: string) => s.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!)
 
 // ── Pixel icons ──────────────────────────────────────────────────────────────────────────
 // The terminal face has no arrows, so the pad draws its own on the same 7-pixel grid as a letter.
@@ -183,7 +178,7 @@ export function contextChip(g: Game, arrival: Arrival | null): Chip | null {
     const to = g.depth + (down ? 1 : -1)
     const below = g.p?.below ?? 0
     const where = below ? (down ? `Kigal ${below + 1}` : below === 1 ? g.townName() : `Kigal ${below - 1}`) : to === 0 ? g.townName() : depthLabel(to)
-    return { kind: 'stairs', key: down ? '>' : '<', label: `${WOLF ? down ? 'Onward' : 'Back' : down ? 'Descend' : 'Climb'} to ${where}` }
+    return { kind: 'stairs', key: down ? '>' : '<', label: `${down ? 'Descend' : 'Climb'} to ${where}` }
   }
   if (g.mode === 'play' && g.hereAction() === 'shrine') {
     const god = SHRINE_GODS.find(sg => sg.id === g.shrineHere()?.god)
@@ -199,7 +194,7 @@ export function contextChip(g: Game, arrival: Arrival | null): Chip | null {
   const food = g.p.inv.filter(i => i.kind === 'food')
   if (g.p.food <= HUNGRY && food.length) {
     const need = hungerState(g.p.food)[0].toLowerCase()
-    return { kind: 'eat', label: WOLF ? `Meds (${need})` : `Eat (${need})`, letter: food.length === 1 ? g.invLetter(food[0]) : null }
+    return { kind: 'eat', label: `Eat (${need})`, letter: food.length === 1 ? g.invLetter(food[0]) : null }
   }
   return null
 }
@@ -421,7 +416,7 @@ export function mountPortraitControls(ui: HTMLElement, game: Game, scene: Termin
     // While aiming, Fire (or Cast) becomes Cancel; the pad's center aims at the nearest.
     [first, '}', 'Fire', 'first', () => (game.mode === 'dir' ? press('Escape') : game.p?.cls === 'asipu' ? quick('c') : press('f'))],
     [read, SCROLL_GLYPH, 'Read', '', () => quick('r')],
-    [quaff, POTION_GLYPH, WOLF ? 'Take' : 'Quaff', 'quaff', () => quick('q')],
+    [quaff, POTION_GLYPH, 'Quaff', 'quaff', () => quick('q')],
     [rest, 'z', 'Rest', '', () => {
       if (prayerReady(game)) {
         if (game.mode === 'dir') press('Escape')
@@ -585,7 +580,7 @@ export function mountPortraitControls(ui: HTMLElement, game: Game, scene: Termin
     if (bookPack) return bookPack
     bookPack = document.createElement('section')
     bookPack.className = 'm-book-pack'
-    bookPack.setAttribute('aria-label', WOLF ? 'Bag' : 'Pack')
+    bookPack.setAttribute('aria-label', 'Pack')
     bookPack.addEventListener('click', e => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-letter]')
       if (!b || !b.dataset.letter) return
@@ -612,7 +607,7 @@ export function mountPortraitControls(ui: HTMLElement, game: Game, scene: Termin
     bookPackFor = id
     el.innerHTML =
       (worn.length ? `<h2>In hand and worn</h2>${worn.map(it => `<div class="worn">${line(it)}</div>`).join('')}` : '') +
-      `<h2>${WOLF ? 'Bag' : 'Pack'}</h2>` +
+      `<h2>Pack</h2>` +
       (p.inv.length
         ? p.inv.map(it => `<button type="button" data-letter="${esc(game.invLetter(it))}" aria-label="${esc(`${game.itemName(it)}: open its card`)}"><small aria-hidden="true">${esc(game.invLetter(it))})</small>${line(it)}</button>`).join('')
         : '<div class="worn">Empty</div>')
@@ -752,7 +747,7 @@ export function mountPortraitControls(ui: HTMLElement, game: Game, scene: Termin
     } else if (mode === 'title') {
       // Naqbu's wedge-lettered name (and its shadow) is wider than the 50 columns the title page
       // otherwise frames, so the frame widens just enough to hold the whole name.
-      scene.setFrame(WOLF ? { x0: 15, y0: 0, x1: 65, y1: game.menuRows } : { x0: TITLE_NAME_X0, y0: 0, x1: 80 - TITLE_NAME_X0, y1: game.menuRows }, menuBand)
+      scene.setFrame({ x0: TITLE_NAME_X0, y0: 0, x1: 80 - TITLE_NAME_X0, y1: game.menuRows }, menuBand)
     } else scene.setFrame(null)
     // The contextual gameplay action remains beside the movement pad, never on a menu page.
     renderChip(onMap && mode !== 'dir' && !looking)
@@ -783,7 +778,7 @@ export function mountPortraitControls(ui: HTMLElement, game: Game, scene: Termin
     if (want !== firstAs) {
       firstAs = want
       if (want === 'cancel') actButton(first, '×', 'Cancel', 'first')
-      else actButton(first, glyph, asipu ? (WOLF ? 'Say' : 'Cast') : 'Fire', 'first')
+      else actButton(first, glyph, asipu ? 'Cast' : 'Fire', 'first')
     }
     // The center shows what it will do, as 5 would do it here.
     const aiming = game.mode === 'dir'
@@ -794,7 +789,7 @@ export function mountPortraitControls(ui: HTMLElement, game: Game, scene: Termin
     if (looking) [icon, label] = ['<b>?</b>', 'Details']
     else if (aiming) [icon, label] = target ? [pixelIcon('aim'), 'Nearest'] : ['<b>×</b>', 'Cancel']
     else if (here === 'shop') [icon, label] = ['<b>⌂</b>', 'Enter shop']
-    else if (here === 'descend' || here === 'ascend') [icon, label] = [`<b>${here === 'descend' ? '&gt;' : '&lt;'}</b>`, here === 'descend' ? `${WOLF ? 'Onward' : 'Descend'} to ${game.p?.below ? `Kigal ${game.p.below + 1}` : depthLabel(game.depth + 1)}` : `${WOLF ? 'Back' : 'Climb'} to ${game.p?.below ? game.p.below === 1 ? game.townName() : `Kigal ${game.p.below - 1}` : game.depth === 1 ? game.townName() : depthLabel(game.depth - 1)}`]
+    else if (here === 'descend' || here === 'ascend') [icon, label] = [`<b>${here === 'descend' ? '&gt;' : '&lt;'}</b>`, here === 'descend' ? `Descend to ${game.p?.below ? `Kigal ${game.p.below + 1}` : depthLabel(game.depth + 1)}` : `Climb to ${game.p?.below ? game.p.below === 1 ? game.townName() : `Kigal ${game.p.below - 1}` : game.depth === 1 ? game.townName() : depthLabel(game.depth - 1)}`]
     else if (here === 'pickup') {
       const items = game.lv.items.filter(i => i.x === game.p.x && i.y === game.p.y && i.kind !== 'gold')
       const it = items[0]
@@ -802,7 +797,7 @@ export function mountPortraitControls(ui: HTMLElement, game: Game, scene: Termin
       label = items.length > 1 ? `Pick up ${items.length} items` : `Pick up ${game.itemName(it)}`
     } else if (here === 'shrine') [icon, label] = ['<b>_</b>', 'Offer at the shrine']
     else if (here === 'fire') [icon, label] = [pixelIcon('aim'), 'Fire at the nearest']
-    else if (here === 'eat') [icon, label] = [`<b>${glyphHtml(ITEM_BY_ID.get('ration')!.glyph)}</b>`, WOLF ? 'Take your meds' : 'Eat']
+    else if (here === 'eat') [icon, label] = [`<b>${glyphHtml(ITEM_BY_ID.get('ration')!.glyph)}</b>`, 'Eat']
     const centerAs = `${icon}|${label}`
     if (center && center.dataset.aim !== centerAs) {
       center.dataset.aim = centerAs
@@ -858,9 +853,7 @@ export function mountPortraitControls(ui: HTMLElement, game: Game, scene: Termin
     const lines = shown.map((m, i) => `<span class="m-line${i === shown.length - 1 ? ' newest' : ''}" style="color:${m.color}">${esc(m.text)}</span>`).join('')
     // Food is a striped bar, so it never reads as a second health bar; the word joins the status once you are hungry.
     const [, fedCol] = hungerState(p.food)
-    // Selfawarewolf: the clock is the medication, and the mood stands beside it in its color.
-    const mood = WOLF ? `<span style="color:${legible(MOOD_COLORS[game.moodLv() - 1])}">${WOLF_TEXT.moods[game.moodLv() - 1]}</span>` : ''
-    const food = `${mood}<span class="food" aria-hidden="true"><small>${WOLF ? 'meds' : 'food'}</small><span><i style="width:${Math.round(Math.max(0, Math.min(1, p.food / FOOD_MAX)) * 100)}%;color:${legible(fedCol === C.ui ? 0xc8a070 : fedCol)}"></i></span></span>`
+    const food = `<span class="food" aria-hidden="true"><small>food</small><span><i style="width:${Math.round(Math.max(0, Math.min(1, p.food / FOOD_MAX)) * 100)}%;color:${legible(fedCol === C.ui ? 0xc8a070 : fedCol)}"></i></span></span>`
     const stats =
       `<span>LV ${p.lvl}</span><span class="hp" aria-hidden="true"><i style="width:${Math.round(ratio * 100)}%;background:${hpCol}"></i></span>` +
       `<span style="color:${hpCol}">${p.hp}/${p.mhp}</span>${food}${p.cls === 'asipu' ? `<span style="color:#9fc8ff">SP ${p.sp ?? 0}/${p.msp ?? 0}</span>` : ''}<span>${game.placeLabel()}</span><span class="gold">$${p.gold}</span>` +

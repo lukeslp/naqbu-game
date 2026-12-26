@@ -118,7 +118,6 @@ describe('saved run validation', () => {
     ['bad town tier', d => { d.town!.bankTier = 10 }],
     ['bad shop item', d => { d.town!.stock[1][0].id = 'missing' }],
     ['bad shop spending', d => { d.town!.spent[1] = NaN }],
-    ['bad mood', d => { d.p.mood = { mood: 3, phase: 0, period: 0, drive: 0 } }],
     ['bad divine gift', d => { Reflect.set(d.p, 'boons', { damage: 'powerful' }) }],
     ['negative divine gift', d => { Reflect.set(d.p, 'boons', { health: -0.2 }) }],
     ['bad unblessed health', d => { Reflect.set(d.p, 'baseMhp', 0) }],

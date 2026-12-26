@@ -1,12 +1,10 @@
 /** Text and controls for screens whose visible words are drawn into the terminal. */
 import type { Game } from './game/game'
-import { WOLF_TEXT } from './game/packs/wolf/world'
-import { WOLF } from './game/pack'
 import { lessonScreen } from './game/tutorials'
 import { historyPage, type HistoryLine } from './game/history'
 import { describeSpot } from './game/look'
 import { LICENSE_PAGE } from './license'
-import { inheritanceNote, introPage, journalPage, savesPage } from './game/view'
+import { inheritanceNote, introPage, savesPage } from './game/view'
 
 export interface ScreenReaderAction {
   key: string
@@ -16,7 +14,7 @@ export interface ScreenReaderAction {
 }
 
 export interface ScreenReaderPage {
-  id: 'settings' | 'saves' | 'intro' | 'journal' | 'history' | 'explain' | 'lesson' | 'look' | 'lookinfo' | 'encounter' | 'more' | 'note'
+  id: 'settings' | 'saves' | 'intro' | 'history' | 'explain' | 'lesson' | 'look' | 'lookinfo' | 'more' | 'note'
   focusKey?: string
   title: string
   status: string
@@ -29,8 +27,7 @@ export interface ScreenReaderPage {
 /** The same values and words as the terminal, without truncation or letter effects. */
 export function screenReaderPage(g: Game, compact = false): ScreenReaderPage | null {
   if (g.mode === 'more') return { id: 'more', title: 'More', status: g.refreshNotice, paragraphs: [], actions: [...g.moreActions(), { key: 'Escape', label: 'Close' }] }
-  if (g.mode === 'note' && !WOLF) return { id: 'note', ...LICENSE_PAGE, status: '', actions: [{ key: 'Escape', label: 'Back' }] }
-  if (g.mode === 'note') return { id: 'note', title: 'Before you begin', status: '', paragraphs: [WOLF_TEXT.contentNote], actions: [{ key: 'note:calm', label: 'Begin with reduced motion' }, { key: 'Enter', label: 'Begin' }] }
+  if (g.mode === 'note') return { id: 'note', ...LICENSE_PAGE, status: '', actions: [{ key: 'Escape', label: 'Back' }] }
   if (g.mode === 'look' || g.mode === 'lookinfo') {
     const spot = describeSpot(g, g.lookX, g.lookY)
     return g.mode === 'look' ? {
@@ -97,19 +94,6 @@ export function screenReaderPage(g: Game, compact = false): ScreenReaderPage | n
       ],
     }
   }
-  if (g.mode === 'encounter') {
-    const page = g.encounterPage()
-    return { id: 'encounter', ...page, actions: page.actions }
-  }
-  if (g.mode === 'journal' && WOLF) {
-    const page = journalPage(g)
-    return {
-      id: 'journal', title: page.title, status: `${page.entries.length} ${page.entries.length === 1 ? 'entry' : 'entries'}`,
-      paragraphs: [page.intro, ...(!page.entries.length ? [page.empty] : [])],
-      list: page.entries,
-      actions: [{ key: 'Escape', label: 'Close the journal' }],
-    }
-  }
   return null
 }
 
@@ -164,7 +148,7 @@ export function mountScreenReader(ui: HTMLElement, game: Game, press: (key: stri
       if (!page) {
         screen.hidden = true
         // Clicking a visible log row puts focus on the canvas/body, outside its semantic copy.
-        const fromLog = (previous?.id === 'history' || previous?.id === 'explain' || previous?.id === 'lesson' || previous?.id === 'look' || previous?.id === 'lookinfo' || previous?.id === 'journal' || previous?.id === 'encounter') && (active === document.body || active?.id === 'game')
+        const fromLog = (previous?.id === 'history' || previous?.id === 'explain' || previous?.id === 'lesson' || previous?.id === 'look' || previous?.id === 'lookinfo') && (active === document.body || active?.id === 'game')
         if (enabled && previous && (focused || fromLog || active?.id === 'm-sr-menu-title' || active?.closest('.screen-bar, .intro-panel, .m-look-actions'))) {
           const key = trigger?.dataset.key
           const replacement = key ? [...ui.querySelectorAll<HTMLButtonElement>('button[data-key]')].find(button => button.dataset.key === key && !screen.contains(button) && visible(button)) : null
@@ -181,7 +165,7 @@ export function mountScreenReader(ui: HTMLElement, game: Game, press: (key: stri
       if (entering && !previous) trigger ??= active && active !== document.body && !focused ? active : null
       screen.hidden = false
       screen.dataset.mode = page.id
-      if (['lookinfo', 'journal', 'encounter'].includes(page.id) || ((page.id === 'explain' || page.id === 'history') && document.body.classList.contains('portrait-touch'))) {
+      if (page.id === 'lookinfo' || ((page.id === 'explain' || page.id === 'history') && document.body.classList.contains('portrait-touch'))) {
         body.setAttribute('tabindex', '0')
         body.setAttribute('role', 'region')
         body.setAttribute('aria-labelledby', 'sr-screen-title')
@@ -237,7 +221,7 @@ export function mountScreenReader(ui: HTMLElement, game: Game, press: (key: stri
       }
       if (entering) {
         const back = page.focusKey ? [...screen.querySelectorAll<HTMLButtonElement>('button')].find(button => button.dataset.key === page.focusKey) : null
-        if (['lookinfo', 'journal', 'encounter', 'more', 'note'].includes(page.id)) heading.focus({ preventScroll: true })
+        if (['lookinfo', 'more', 'note'].includes(page.id)) heading.focus({ preventScroll: true })
         else if (page.id === 'look' && previous?.id !== 'lookinfo') focusGame()
         else if (page.id === 'look') (back ?? document.querySelector<HTMLButtonElement>('.m-look-actions [data-key="look:details"]') ?? heading).focus({ preventScroll: true })
         else (back ?? heading).focus({ preventScroll: true })

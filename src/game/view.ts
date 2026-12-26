@@ -1,19 +1,12 @@
 import { CHARSET, COLS, F, HINT_ROW, MSG_ROWS, STATUS_ROW, type Term } from '../core/term'
-import { WOLF } from './pack'
-import { encounterDef } from './encounters'
-import { wolfStreetCell } from './packs/wolf/neighborhood'
-import { moodText } from './moodtext'
-import { MOOD_COLORS } from './packs/wolf/rules'
-import { WOLF_ENDINGS, WOLF_EPITAPHS, WOLF_TEXT } from './packs/wolf/world'
 import { ITEM_BY_ID } from './data/items'
-import { MONSTER_BY_ID } from './data/monsters'
 import { themeFor } from './data/levels'
 import { C, FOOD_MAX, HUNGRY, MEAL, INV_TABS, heirName, INV_TOP, INV_X, titleKeys, TITLE_CHOICE, TITLE_KEYS_ROW, RARITY_COLOR, XP_TABLE, packVerbs, slotOf, stairsPrompt, type Game, type InvPurpose } from './game'
 import { CLASSES, SPELLS, type ClassDef, type KitDef } from './data/classes'
 import { PERSONAL_GODS, WORSHIP_KEY } from './data/gods'
 import { kigalFeet, GANZIR, MENU_BOX, MENU_LINE_MAX, MENU_SUB_MAX, MENU_LINES_TOP, MENU_MAX_LINES, MENU_TABS_ROW, OBELISK, STELE, buildingMenu, describeItem } from './town'
 import { MAP_H, MAP_W, MAP_X, MAP_Y, idx } from './mapgen'
-import { BANNER, BANNER_FROM, WEDGE_BANNER } from './banner'
+import { WEDGE_BANNER } from './banner'
 import { LATIN_CELLS, LOGO_ROWS, LOGO_WIDTH, SIGN_CELLS, drawnWedge, pressCells, pressPhase } from './logoPress'
 import { HOLD, SHAPES, drawFrame, pose, rasterMemory, rasterize, shapePoints, writeRaster, type RasterMemory } from '../anim/shapes'
 import { itemShape } from '../anim/item-shapes'
@@ -25,7 +18,7 @@ import { describeSpot } from './look'
 import { PRIVACY_URL, SAVED_HERE, SHELL, STORE_BUILD, titleFoot } from '../channel'
 import { LICENSE_PAGE } from '../license'
 
-const PLAY_HINT = WOLF ? '? help  i pack  > onward  J journal  M messages  ; look' : '? help  i pack  g get  > down  R rest  M messages  0 whole'
+const PLAY_HINT = '? help  i pack  g get  > down  R rest  M messages  0 whole'
 export const MESSAGE_HINT = { x: PLAY_HINT.indexOf('M messages'), row: HINT_ROW, text: 'M messages' }
 
 /** The title page's faint field of script. */
@@ -229,18 +222,10 @@ function drawGameContent(term: Term, g: Game, now: number, compact: boolean): vo
       return drawSettings(term, g, compact)
     case 'saves':
       return drawSaves(term, g, compact)
-    case 'encounter':
-      return drawReader(term, g, compact, g.encounterPage())
-    case 'journal':
-      {
-        const page = journalPage(g)
-        return drawReader(term, g, compact, { title: page.title, status: `${page.entries.length} ${page.entries.length === 1 ? 'entry' : 'entries'}`, paragraphs: [page.intro, ...(page.entries.length ? page.entries.map(line => `• ${line}`) : [page.empty])], actions: [] })
-      }
     case 'more':
       return drawReader(term, g, compact, { title: 'More', status: '', paragraphs: g.refreshNotice ? [g.refreshNotice] : [], actions: g.moreActions() }, 2)
     case 'note':
-      if (!WOLF) return drawReader(term, g, compact, { ...LICENSE_PAGE, status: '', actions: [] })
-      return drawReader(term, g, compact, { title: 'Before you begin', status: '', paragraphs: [WOLF_TEXT.contentNote], actions: [{ key: 'note:calm', label: `Reduced motion and effects: ${g.prefs.calm ? 'On' : 'Off'}` }] })
+      return drawReader(term, g, compact, { ...LICENSE_PAGE, status: '', actions: [] })
     case 'guide':
       return drawGuide(term, g, compact)
     case 'lesson':
@@ -335,7 +320,7 @@ function drawMenuNavigation(term: Term, g: Game, compact: boolean): void {
     const last = g.introStep >= g.introPages() - 1
     actions = [{ key: g.introStep ? 'ArrowLeft' : 'Escape', label: 'Back' }, ...(!last ? [{ key: 'Tab', label: 'Skip' }] : []), { key: 'Enter', label: last ? 'Begin' : 'Next' }]
   } else if (mode === 'dead' || mode === 'won') {
-    actions = [...actions, ...(mode === 'won' && !WOLF ? [{ key: 'G', label: 'Go on' }] : []), ...(g.heirWaiting ? [{ key: 'Enter', label: 'Continue' }] : []), ...(WOLF && (!pages || pages.total === 1) ? [{ key: 'K', label: 'Journal' }] : []), { key: 'Escape', label: 'Title' }]
+    actions = [...actions, ...(mode === 'won' ? [{ key: 'G', label: 'Go on' }] : []), ...(g.heirWaiting ? [{ key: 'Enter', label: 'Continue' }] : []),  { key: 'Escape', label: 'Title' }]
   } else if (mode === 'history') {
     const page = historyPage(g.msgs, g.historyTopic, g.historyScroll, compact, compact ? g.menuRows - 10 : HISTORY_PAGE_ROWS)
     actions = [...(g.historyTopic ? actions : [...(page.earlier ? [{ key: 'PageUp', label: 'Earlier' }] : []), ...(page.later ? [{ key: 'PageDown', label: 'Later' }] : [])]), { key: 'Escape', label: g.historyTopic ? 'Back' : 'Close' }]
@@ -353,9 +338,8 @@ function drawMenuNavigation(term: Term, g: Game, compact: boolean): void {
     term.text(bounds.x, 0, `Look: ${spot.title}`.slice(0, bounds.width), C.gold)
     terminalRow(term, g, compact, 25, [{ key: 'look:previous', label: 'Prev' }, { key: 'look:next', label: 'Next' }, { key: 'look:details', label: 'Details' }, { key: 'Escape', label: 'Close' }], 4, bounds)
     return
-  } else if (mode === 'note' && WOLF) actions.push({ key: 'Enter', label: 'Begin' })
-  else actions.push({ key: 'Escape', label: mode === 'saves' && g.retireAsk ? 'No' : mode === 'lookinfo' || mode === 'info' || mode === 'note' || mode === 'saves' && g.slotOpen ? 'Back' : mode === 'encounter' ? 'Leave' : 'Close' })
-  if (mode === 'store' && !WOLF && actions.length < 4) actions.unshift({ key: '/', label: 'Guide' })
+  } else actions.push({ key: 'Escape', label: mode === 'saves' && g.retireAsk ? 'No' : mode === 'lookinfo' || mode === 'info' || mode === 'note' || mode === 'saves' && g.slotOpen ? 'Back' : 'Close' })
+  if (mode === 'store' && actions.length < 4) actions.unshift({ key: '/', label: 'Guide' })
   if (mode === 'spells' && g.canTeach && g.tutorial.newSpells.length && actions.length < 4) actions.unshift({ key: 'learn:spells', label: 'Spell help' })
   if (mode === 'info' && g.canTeach && !g.meta.lessons?.includes('recall') && g.infoItem?.id === 'recall' && g.known.has('recall') && actions.length < 4) actions.unshift({ key: 'learn:recall', label: 'Recall help' })
   const item = mode === 'info' ? g.infoItem : mode === 'inv' && g.packChoice ? g.invAt(g.packChoice) : null
@@ -417,7 +401,7 @@ function drawMap(term: Term, g: Game, now: number): void {
         if (!used) flags |= F.GLOW
       } else if (t === T.LAVA) {
         ch = '~'
-        col = WOLF ? 0x4c7585 : Math.sin(now / 300 + x * 1.7 + y) > 0 ? 0xff7a30 : 0xffb040
+        col = Math.sin(now / 300 + x * 1.7 + y) > 0 ? 0xff7a30 : 0xffb040
         layer = 0.3
         flags |= F.GLOW
       } else if (t === T.SHOP + GANZIR.n) {
@@ -444,11 +428,6 @@ function drawMap(term: Term, g: Game, now: number): void {
         layer = 1.2
         flags |= F.GLOW
       }
-      if (WOLF && town && t === T.FLOOR && lv.layout === 'alder-1') {
-        const paving = wolfStreetCell(x, y)
-        ch = paving.glyph
-        col = paving.color
-      }
       term.put(g.cellX(x), g.cellY(y), ch, vis ? col : scale(col, 0.45), layer, flags)
     }
   }
@@ -463,7 +442,7 @@ function drawMap(term: Term, g: Game, now: number): void {
       term.put(g.cellX(lab.x + j), g.cellY(lab.y), lab.text[j], col, 1.1, F.MAP)
     }
   }
-  if (town && !WOLF) drawTownTouches(term, g, now, inView)
+  if (town) drawTownTouches(term, g, now, inView)
   for (const it of lv.items) {
     const i = idx(lv, it.x, it.y)
     if (!lv.seen[i] || !inView(it.x, it.y)) continue
@@ -473,12 +452,6 @@ function drawMap(term: Term, g: Game, now: number): void {
     // An upgrade for you wears the rare sheen whatever its own tier, so it stands out on the floor.
     const flags = rarityFlags(g.rarity(it)) | (it.kind !== 'gold' && g.wouldUpgrade(it) ? F.GLOW | F.SHIMMER : 0)
     term.put(g.cellX(it.x), g.cellY(it.y), glyph, vis ? col : scale(col, 0.35), 1.5, F.MAP | (vis ? F.GLOW | flags : 0))
-  }
-  for (const spot of lv.interactions ?? []) {
-    const def = encounterDef(spot.id)
-    if (!def || !lv.seen[idx(lv, spot.x, spot.y)] || !inView(spot.x, spot.y)) continue
-    const visible = g.canSee(spot.x, spot.y)
-    term.put(g.cellX(spot.x), g.cellY(spot.y), def.glyph, visible ? def.color : scale(def.color, 0.45), 2, F.MAP | (visible ? F.GLOW : 0))
   }
   for (const m of lv.monsters) {
     if (m.hp <= 0 || !g.monsterVisible(m) || !inView(m.x, m.y)) continue
@@ -612,36 +585,11 @@ function bar(term: Term, y: number, frac: number, style: 'block' | 'pips' | 'sha
 
 /** How fed the player is, in a word, and its color; the thresholds match the hunger messages. */
 export function hungerState(food: number): [string, number] {
-  // Selfawarewolf: the clock is your medication.
-  if (WOLF) {
-    const m = WOLF_TEXT.meds
-    if (food <= 0) return [m.out, C.bad]
-    if (food <= 300) return [m.missed, C.bad]
-    if (food <= HUNGRY) return [m.due, C.warn]
-    if (food >= FOOD_MAX - 200) return [m.full, C.good]
-    return [m.taken, C.ui]
-  }
   if (food <= 0) return ['Starving', C.bad]
   if (food <= 300) return ['Weak', C.bad]
   if (food <= HUNGRY) return ['Hungry', C.warn]
   if (food >= FOOD_MAX - 200) return ['Full', C.good]
   return ['Fed', C.ui]
-}
-
-/**
- * Selfawarewolf's mood on two rows of the side panel: its name in its color, and a track from low
- * to high with a marker where you are (it moves between the points, not only on them).
- */
-function drawMood(term: Term, g: Game, y: number): void {
-  if (!WOLF) return
-  const lv = g.moodLv()
-  const col = MOOD_COLORS[lv - 1]
-  term.text(0, y, 'MOOD', C.dim)
-  const name = WOLF_TEXT.moods[lv - 1]
-  term.text(13 - name.length, y, name, col, F.UI | F.GLOW)
-  const at = Math.round(((g.p.mood?.mood ?? 3) - 1) * 3)
-  for (let x = 0; x < 13; x++) term.put(x, y + 1, x % 3 === 0 ? '·' : '─', scale(MOOD_COLORS[Math.min(4, Math.floor(x / 3))], 0.45), 0, F.UI)
-  term.put(Math.max(0, Math.min(12, at)), y + 1, '●', col, 0, F.UI | F.GLOW)
 }
 
 function drawSidebar(term: Term, g: Game): void {
@@ -650,8 +598,7 @@ function drawSidebar(term: Term, g: Game): void {
   // the rank reads as a title, not a second class.
   term.text(0, 2, p.name ? p.name.slice(0, 13) : '(nobody)', p.name ? 0xffffff : C.eldritch)
   term.text(0, 3, `the ${g.classTitle()}`.slice(0, 13), 0xb8a27a)
-  if (WOLF) drawMood(term, g, 4)
-  else term.text(0, 4, `Human ${g.classDef.name}`.slice(0, 13), C.ui)
+  term.text(0, 4, `Human ${g.classDef.name}`.slice(0, 13), C.ui)
   // The level and its progress to the next (no experience count: the rule says how far along).
   stat(term, 6, 'LEV', p.lvl)
   const from = XP_TABLE[p.lvl] ?? 0
@@ -670,20 +617,17 @@ function drawSidebar(term: Term, g: Game): void {
     y += 2
   }
   const [fed, fedCol] = hungerState(p.food)
-  stat(term, y, WOLF ? 'MEDS' : 'FOOD', fed, fedCol)
-  if (WOLF) bar(term, y + 1, p.food / FOOD_MAX, 'shade', scale(fedCol === C.ui ? 0xc8a070 : fedCol, 0.8))
-  else {
-    // Food in meals: a diamond for each meal you can hold (full, partly eaten, gone), then how many.
-    const meals = Math.max(0, p.food) / MEAL
-    const col = scale(fedCol === C.ui ? 0xc8a070 : fedCol, 0.85)
-    for (let i = 0; i < FOOD_MAX / MEAL; i++) {
-      const left = meals - i
-      term.put(i, y + 1, left >= 0.75 ? '◆' : left >= 0.25 ? '◈' : '◇', left >= 0.25 ? col : 0x2a3a30, 0, F.UI)
-    }
-    const n = (Math.floor(meals * 10) / 10).toFixed(1)
-    const say = `${n} meal${n === '1.0' ? '' : 's'}`
-    term.text(13 - say.length, y + 1, say, col)
+  stat(term, y, 'FOOD', fed, fedCol)
+  // Food in meals: a diamond for each meal you can hold (full, partly eaten, gone), then how many.
+  const meals = Math.max(0, p.food) / MEAL
+  const col = scale(fedCol === C.ui ? 0xc8a070 : fedCol, 0.85)
+  for (let i = 0; i < FOOD_MAX / MEAL; i++) {
+    const left = meals - i
+    term.put(i, y + 1, left >= 0.75 ? '◆' : left >= 0.25 ? '◈' : '◇', left >= 0.25 ? col : 0x2a3a30, 0, F.UI)
   }
+  const n = (Math.floor(meals * 10) / 10).toFixed(1)
+  const say = `${n} meal${n === '1.0' ? '' : 's'}`
+  term.text(13 - say.length, y + 1, say, col)
   // The loadout: what you wield, wear, carry for light and fire, each with what it gives you. A
   // click on any of these lines opens the pack on its Gear tab.
   const side = g.sidePanel()
@@ -701,7 +645,7 @@ function drawSidebar(term: Term, g: Game): void {
   const r = p.ranged
   const ammo = r && r.kind !== 'wand' ? g.ammoFor(r) : null
   gearRow(term, g, y + 3, r, '}', !r ? '' : r.kind === 'wand' ? `${r.charges}` : `x${ITEM_BY_ID.get(r.id)!.mult} ${ammo?.qty ?? 0}`, r && (r.kind === 'wand' ? r.charges > 0 : !!ammo) ? C.text : C.dim)
-  stat(term, y + 4, WOLF ? 'CASH' : 'GOLD', p.gold, C.gold)
+  stat(term, y + 4, 'GOLD', p.gold, C.gold)
   y = side.seenAt
   const seen = side.seen
   if (seen.length) {
@@ -713,7 +657,7 @@ function drawSidebar(term: Term, g: Game): void {
       const hp = Math.max(0, m.hp / m.mhp)
       const col = hp < 0.35 ? C.bad : hp < 0.7 ? C.warn : C.text
       // Enki's images pass for Enki here too; only a blow tells them apart.
-      const shown = m.def.flags?.includes('illusion') ? (WOLF ? SEEN_NAME.enki ?? MONSTER_BY_ID.get('enki')?.name ?? '' : 'Enki') : SEEN_NAME[m.def.id] ?? m.def.name
+      const shown = m.def.flags?.includes('illusion') ? 'Enki' : SEEN_NAME[m.def.id] ?? m.def.name
       const name = g.fmt(shown).replace(/,.*$/, '').slice(0, 11).padEnd(11, '·')
       const lit = Math.max(1, Math.round(hp * 11))
       for (let k = 0; k < 11; k++) term.put(2 + k, y + 1 + i, name[k], k < lit ? col : scale(col, 0.3), 0, F.UI)
@@ -774,7 +718,7 @@ export function quickName(g: Game, it: Item): string {
   const d = ITEM_BY_ID.get(it.id)!
   if (d.kind === 'potion' && !g.known.has(d.id)) return g.flavors.potion.get(d.id)?.name ?? 'Potion'
   if (d.kind === 'scroll' && !g.known.has(d.id)) return `"${g.flavors.scroll.get(d.id) ?? '?'}"`
-  return WOLF ? g.fmt(d.name) : QUICK_NAME[d.id] ?? d.name
+  return QUICK_NAME[d.id] ?? d.name
 }
 
 // ── Messages (the foot, MSG_ROWS) ─────────────────────────────────────────────────────
@@ -882,12 +826,7 @@ function drawStatus(term: Term, g: Game): void {
 }
 
 // ── Overlays ──────────────────────────────────────────────────────────────────────────
-export const INV_TITLES: Record<InvPurpose, string> = WOLF
-  ? {
-      view: 'Inventory', quaff: 'Take which one?', read: 'Read which note?', wield: 'Wear or wield which item?',
-      eat: 'Take which meds?', aim: 'Aim which one?', ready: 'Ready ranged', drop: 'Drop which item?', use: 'Use which item?', fire: 'Fire or use what?',
-    }
-  : {
+export const INV_TITLES: Record<InvPurpose, string> = {
       view: 'Inventory', quaff: 'Quaff or eat what?', read: 'Read which scroll?', wield: 'Wear or wield which item?',
       eat: 'Eat what?', aim: 'Aim which wand?', ready: 'Ready ranged', drop: 'Drop which item?', use: 'Use which item?', fire: 'Fire or zap what?',
     }
@@ -930,7 +869,7 @@ function drawInventory(term: Term, g: Game): void {
     const glyph = it.kind === 'gold' ? '$' : ITEM_BY_ID.get(it.id)!.glyph
     term.put(x0 + 5, y, glyph, junk ? scale(g.itemColor(it), 0.45) : g.itemColor(it), 0, F.UI | (junk ? 0 : rarityFlags(tier)))
     const nameCol = junk ? C.dim : tier ? RARITY_COLOR[tier] : C.text
-    const tag = values ? WOLF ? `$${g.sellPrice(it)}` : `${g.sellPrice(it)}g` : ready && it.kind === 'launcher' ? g.rangedStatus(it).split(' · ')[0] : up && !ready ? 'upgrade' : ''
+    const tag = values ? `${g.sellPrice(it)}g` : ready && it.kind === 'launcher' ? g.rangedStatus(it).split(' · ')[0] : up && !ready ? 'upgrade' : ''
     term.text(x0 + 7, y, g.itemName(it).slice(0, w - 10 - tag.length), nameCol)
     if (tag) term.text(COLS - 2 - tag.length, y, tag, values ? C.gold : C.good, F.UI | (values ? 0 : F.GLOW))
   })
@@ -956,7 +895,7 @@ function drawInventory(term: Term, g: Game): void {
   slot('Wearing', 'armor', y + 1)
   slot('Light', 'light', y + 2)
   slot('Ranged', 'ranged', y + 3)
-  const foot = g.invInspect ? ' INSPECT: press a letter · ? cancel ' : values ? WOLF ? ' Cheapest first · price per item · ? inspect · ESC ' : ' Cheapest first · gold per item · ? inspect · ESC ' : lay.tabs ? ' letter choose · ? inspect · TAB section · ESC ' : ' letter: choose · ? inspect · ESC '
+  const foot = g.invInspect ? ' INSPECT: press a letter · ? cancel ' : values ? ' Cheapest first · gold per item · ? inspect · ESC ' : lay.tabs ? ' letter choose · ? inspect · TAB section · ESC ' : ' letter: choose · ? inspect · ESC '
   term.text(x0 + 2, lay.footer, foot, g.invInspect ? 0xffffff : C.ui, g.invInspect ? F.UI | F.GLOW : 0)
 }
 
@@ -965,7 +904,7 @@ function drawStore(term: Term, g: Game): void {
   const { x: x0, y: y0, h } = MENU_BOX
   term.box(x0, y0, COLS - x0, h, C.gold, menu.title)
   term.text(x0 + 2, y0 + 1, menu.sub.slice(0, MENU_SUB_MAX), C.text)
-  term.text(x0 + 2, y0 + 2, `${WOLF ? 'Cash' : 'Gold'}: ${g.p.gold}`, C.gold)
+  term.text(x0 + 2, y0 + 2, `Gold: ${g.p.gold}`, C.gold)
   if (menu.tabs) {
     let x = x0 + 2
     menu.tabs.labels.forEach((label, i) => {
@@ -1029,7 +968,7 @@ export const SPELLS_TOP = 4
 function drawSpells(term: Term, g: Game): void {
   const x0 = INV_X - 6
   const known = g.knownSpells()
-  term.box(x0, SPELLS_TOP - 1, COLS - x0, SPELLS.length + 5, C.ui, `${WOLF ? 'Things to say' : 'Incantations'} · ${g.p.sp ?? 0}/${g.p.msp ?? 0} SP`)
+  term.box(x0, SPELLS_TOP - 1, COLS - x0, SPELLS.length + 5, C.ui, `Incantations · ${g.p.sp ?? 0}/${g.p.msp ?? 0} SP`)
   SPELLS.forEach((s, i) => {
     const ok = known.includes(s)
     const afford = ok && (g.p.sp ?? 0) >= s.cost
@@ -1103,7 +1042,7 @@ function drawInfo(term: Term, g: Game, now: number): void {
 }
 
 /** The play keys, in groups, as the ? screen shows them (two pages) and the field guide lists them. */
-const NAQBU_GROUPS: { title: string; keys: [string, string][] }[] = [
+export const HELP_GROUPS: { title: string; keys: [string, string][] }[] = [
   {
     title: 'Moving',
     keys: [
@@ -1161,29 +1100,6 @@ const NAQBU_GROUPS: { title: string; keys: [string, string][] }[] = [
 /** Which groups each page of the ? screen holds. */
 export const HELP_PAGES = [[0, 1], [2, 3, 4]]
 
-/** Selfawarewolf's words for the same keys: pills, notes, things with charges, the talker's words. */
-const WOLF_HELP: Record<string, string> = {
-  'arrows, hjklyubn, numpad': 'move; approach neighbors or ? markers to interact',
-  '5': 'act here: travel, pick up, fire, meds, or wait',
-  '> / <': 'continue onward / return to the previous place',
-  'a or z': 'aim a gadget from the pack',
-  'q  r  E': 'take a pill or drink / read a note / meds',
-  w: 'wear, wield, or ready something to fire',
-  W: 'equip a ranged weapon or gadget',
-  v: 'choose a ranged weapon to use once',
-  c: 'say something (the Talker)',
-  'a or z  /  x': 'aim something with charges  /  use any item',
-}
-
-export const HELP_GROUPS: { title: string; keys: [string, string][] }[] = WOLF
-  ? NAQBU_GROUPS.map((g, i) => ({
-      title: g.title === 'Fighting and magic' ? 'Threats and words' : g.title === 'In town' ? 'On Alder Street' : g.title,
-      keys: [
-        ...g.keys.filter(([k]) => k !== 'p' && k !== 'at home' && k !== '/').map(([k, v]): [string, string] => [k, WOLF_HELP[k] ?? v]),
-        ...(i === 4 ? [['J', 'journal: observations and conversations'] as [string, string]] : []),
-      ],
-    }))
-  : NAQBU_GROUPS
 /** Every play key, in the ? screen's order (the field guide and the phone's keyboard list read this). */
 export const HELP: [string, string][] = HELP_GROUPS.flatMap(g => g.keys)
 
@@ -1198,7 +1114,6 @@ export const SCREEN_KEYS: { screen: string; keys: [string, string][] }[] = [
       ['C or Enter', 'continue the saved run'],
       ['N', 'new game (any key, when there is no saved run)'],
       ['S', 'settings'],
-      ...(WOLF ? ([['L, H or K', 'the journal']] as [string, string][]) : []),
       ['F', 'reduced motion and effects'],
     ],
   },
@@ -1208,12 +1123,8 @@ export const SCREEN_KEYS: { screen: string; keys: [string, string][] }[] = [
       ['name field', 'your name, up to 12 letters or numbers'],
       ['Tab', 'move between native controls'],
       ['1 / 2', 'change class / starting gear outside the name field'],
-      ...(!WOLF
-        ? ([
-            [WORSHIP_KEY, 'worship a god, or not'],
-            ['↑ ↓', 'pick a personal god (gods variant)'],
-          ] as [string, string][])
-        : []),
+      [WORSHIP_KEY, 'worship a god, or not'],
+      ['↑ ↓', 'pick a personal god (gods variant)'],
       ['Enter / Esc', 'begin / back to the title'],
     ],
   },
@@ -1237,12 +1148,10 @@ export const SCREEN_KEYS: { screen: string; keys: [string, string][] }[] = [
   },
   {
     screen: 'Tombstone',
-    keys: WOLF
-      ? [['K', 'the journal'], ['any other key', 'back to the title']]
-      : [
-          ['any key', 'your heir takes up the house'],
-          ['Esc', 'back to the title'],
-        ],
+    keys: [
+      ['any key', 'your heir takes up the house'],
+      ['Esc', 'back to the title'],
+    ],
   },
 ]
 
@@ -1250,7 +1159,7 @@ export const SCREEN_KEYS: { screen: string; keys: [string, string][] }[] = [
  * What each help page covers. The title names the page (Sections, or Tab, turns to the other), so
  * the only number on the screen is the reader's own page count.
  */
-export const HELP_PAGE_TITLES = WOLF ? ['Moving and threats', 'Items, the street and saving'] : ['Moving and fighting', 'Items, town and saving']
+export const HELP_PAGE_TITLES = ['Moving and fighting', 'Items, town and saving']
 export function helpTitle(g: Game): string { return `Commands · ${HELP_PAGE_TITLES[g.helpPage % HELP_PAGES.length]}` }
 
 function drawHelp(term: Term, g: Game): void {
@@ -1258,7 +1167,7 @@ function drawHelp(term: Term, g: Game): void {
   drawReader(term, g, false, {
     title: helpTitle(g), status: '',
     paragraphs: page.flatMap(gi => [HELP_GROUPS[gi].title, ...HELP_GROUPS[gi].keys.map(([key, text]) => `${key}: ${text}`)]),
-    actions: WOLF ? [] : [{ key: 'descent-guide', label: 'Descent guide' }],
+    actions: [{ key: 'descent-guide', label: 'Descent guide' }],
   })
 }
 
@@ -1304,18 +1213,8 @@ function drawHistory(term: Term, g: Game, compact: boolean): void {
  * curve pulls the edge rows outward.
  */
 export const BANNER_ROW = 6
-/** Seconds into the effects clock (from the first frame) when Selfawarewolf's banner starts to decode into its name, and how long it takes; Naqbu's glint waits the same time. */
-const DECODE_AT = 3
-const DECODE_FOR = 1.6
-/** What a cell shows for a moment as it changes. */
-const DECODE_GLYPHS = [...'░▒▓▀▄═║']
-
-/**
- * Naqbu's title shows the wedge-lettered name from the first frame (drawWedgeBanner). Selfawarewolf's
- * banner reads its old name, then decodes into the new one left to right, each cell flickering
- * through a block shade on its way. After that a faint glint crosses the letters now and then.
- * Calm visuals show the name at once, still.
- */
+/** The glint starts after the title has settled. */
+const TITLE_SETTLE_SECONDS = 4.6
 let titleT0 = 0
 
 /** Plays the title's opening again from `now` (effects-clock ms): the sheet settles, the glint waits. */
@@ -1325,7 +1224,7 @@ export function replayTitle(now: number): void {
 
 /** Ambient returns to the finished name; its split-flap does not replay the opening decode. */
 export function settleTitle(now: number): void {
-  titleT0 = now - (DECODE_AT + DECODE_FOR + 0.5) * 1000
+  titleT0 = now - (TITLE_SETTLE_SECONDS + 0.5) * 1000
 }
 
 /** Naqbu's banner: the wedge-lettered name in gold over a bronze shadow one column to its right, from
@@ -1341,52 +1240,13 @@ function drawWedgeBanner(term: Term, g: Game, now: number): void {
     return pressCells(term, x0, BANNER_ROW, src, dst, phase.u, 0xf2c45c, 0x7a4e20)
   }
   const set = phase.kind === 'signs' ? SIGN_CELLS : LATIN_CELLS
-  const glintAt = g.calm || phase.kind === 'signs' || t < DECODE_AT + DECODE_FOR + 0.5 ? -99 : (((t - DECODE_AT - DECODE_FOR) % 9) / 1.3) * (LOGO_WIDTH + 14) - 7
+  const glintAt = g.calm || phase.kind === 'signs' || t < TITLE_SETTLE_SECONDS + 0.5 ? -99 : (((t - TITLE_SETTLE_SECONDS) % 9) / 1.3) * (LOGO_WIDTH + 14) - 7
   for (const c of set) term.put(x0 + c.x + 1, BANNER_ROW + c.y, drawnWedge(c.ch), 0x7a4e20, 0, F.UI)
   for (const c of set) {
     const glint = Math.abs(c.x - c.y * 1.6 - glintAt)
     const lit = glint < 2.5
     const col = lit ? mix(0xf2c45c, 0xfff4d8, 0.7 * (1 - glint / 2.5)) : 0xf2c45c
     term.put(x0 + c.x, BANNER_ROW + c.y, drawnWedge(c.ch), col, 0, lit ? F.UI | F.GLOW : F.UI)
-  }
-}
-
-function drawTitleBanner(term: Term, g: Game, now: number): void {
-  if (!WOLF) return drawWedgeBanner(term, g, now)
-  const t = (now - titleT0) / 1000
-  const calm = g.calm
-  const width = Math.max(...BANNER.map(r => [...r].length), ...BANNER_FROM.map(r => [...r].length))
-  const x0 = Math.floor((COLS - width) / 2)
-  const cells = (rows: string[]) => {
-    const w = Math.max(...rows.map(r => [...r].length))
-    const pad = Math.floor((width - w) / 2)
-    return rows.map(r => [...' '.repeat(pad) + r].concat(Array(width).fill(' ')).slice(0, width))
-  }
-  const from = cells(BANNER_FROM)
-  const to = cells(BANNER)
-  term.fill(x0 - 2, BANNER_ROW - 1, width + 4, BANNER.length + 2)
-  const d = calm ? DECODE_FOR + 1 : t - DECODE_AT
-  // The glint: a slanted band of light that crosses every nine seconds once the name has settled.
-  const glintAt = calm || d < DECODE_FOR + 0.5 ? -99 : (((t - DECODE_AT - DECODE_FOR) % 9) / 1.3) * (width + 14) - 7
-  for (let r = 0; r < BANNER.length; r++) {
-    for (let c = 0; c < width; c++) {
-      const h = hash2(r, c)
-      // Each cell changes when the sweep reaches its column, a little early or late by its own hash.
-      const at = (c / width) * (DECODE_FOR - 0.35) + h * 0.2
-      let ch: string
-      if (d < at) ch = from[r][c]
-      else if (d < at + 0.18 && (from[r][c] !== ' ' || to[r][c] !== ' ')) ch = DECODE_GLYPHS[Math.floor(hash2(c, Math.floor(t * 16) + r) * DECODE_GLYPHS.length)]
-      else ch = to[r][c]
-      if (ch === ' ') continue
-      const solid = ch === '█' || ch === '▀' || ch === '▄'
-      const decoding = d >= at && d < at + 0.18
-      // Gold letters, a little brighter at the top, on a bronze shadow.
-      let col = decoding ? 0x9fe8b0 : solid ? mix(0xf2c45c, 0xb87a32, r / (BANNER.length - 1)) : 0x8a5a26
-      const glint = Math.abs(c - r * 1.6 - glintAt)
-      const lit = solid && glint < 2.5
-      if (lit) col = mix(col, 0xfff4d8, 0.7 * (1 - glint / 2.5))
-      term.put(x0 + c, BANNER_ROW + r, ch, col, 0, lit ? F.UI | F.GLOW : F.UI)
-    }
   }
 }
 
@@ -1442,7 +1302,7 @@ export function titleLinkX(link: { row: number; text: string }): number {
 }
 
 /** Seconds into the title (after the banner settles) when the credit starts to turn, and how often. */
-const HOMAGE_FROM = DECODE_AT + DECODE_FOR + 2.5
+const HOMAGE_FROM = TITLE_SETTLE_SECONDS + 2.5
 const HOMAGE_EVERY = 4.5
 /** How long a change takes, left to right. */
 const HOMAGE_CHANGE = 0.9
@@ -1500,7 +1360,7 @@ function drawName(term: Term, g: Game, compact: boolean): void {
   const inner = width - 4
   const steps = g.nameSteps(), step = g.nameStepId, at = Math.min(g.nameStep, steps.length - 1)
   const cls = CLASSES[g.classChoice], kit = cls.kits[g.kitChoice] ?? cls.kits[0]
-  const god = g.meta.gods && !WOLF ? PERSONAL_GODS.find(d => d.id === g.godChoice) ?? null : null
+  const god = g.meta.gods ? PERSONAL_GODS.find(d => d.id === g.godChoice) ?? null : null
   const heading = NAME_HEADINGS[step]
   term.box(x, 1, width, short ? g.menuRows - 2 : 28, C.ui, 'Character')
   g.menuTitle = 'Character'
@@ -1524,7 +1384,7 @@ function drawName(term: Term, g: Game, compact: boolean): void {
     terminalRow(term, g, compact, body, Object.values(CLASSES).map(c => ({ key: `name:class:${c.id}`, label: c.name, selected: c.id === g.classChoice })), h, bounds)
     const y = body + h + 1
     text(y, cls.blurb, C.text, short ? 2 : 3)
-    if (!WOLF) text(y + (short ? 3 : 4), cls.rangedPerk, C.dim, 2)
+    text(y + (short ? 3 : 4), cls.rangedPerk, C.dim, 2)
     say = [cls.name, cls.blurb]
   } else if (step === 'kit') {
     const h = short ? 3 : 4
@@ -1551,7 +1411,7 @@ function drawName(term: Term, g: Game, compact: boolean): void {
     terminalButton(term, g, x + 1, body, width - 3 - roll, 3, { key: 'name:focus', label: `${g.nameBuf || 'Wanderer'} _` })
     terminalButton(term, g, x + width - 1 - roll, body, roll, 3, { key: 'name:roll', label: 'Roll name' })
     text(body + 4, 'Leave it blank to be Wanderer, or roll a name from the old records.', C.dim, 2)
-    if (!WOLF) text(body + 7, `${cls.name} · ${kitName(kit)}${god ? ` · ${god.name}` : ''}`, C.text, 2)
+    text(body + 7, `${cls.name} · ${kitName(kit)}${god ? ` · ${god.name}` : ''}`, C.text, 2)
     say = [g.nameBuf || 'Wanderer']
   }
   const last = at >= steps.length - 1
@@ -1567,35 +1427,32 @@ function drawTitle(term: Term, g: Game, now: number, compact = false): void {
     term.text(x, y, s, color, flags)
   }
   // The name, what to do in the middle, and the originals at the foot.
-  drawTitleBanner(term, g, now)
+  drawWedgeBanner(term, g, now)
   if (compact && g.menuRows < 30) {
     // The same animated letters fit above the landscape controls, without replaying the opening.
-    const lift = WOLF ? BANNER.length : WEDGE_BANNER.length
+    const lift = WEDGE_BANNER.length
     for (const data of [term.glyph, term.alpha, term.layer, term.flags]) data.copyWithin(COLS, 6 * COLS, (6 + lift) * COLS)
     term.color.copyWithin(COLS * 3, 6 * COLS * 3, (6 + lift) * COLS * 3)
     term.fill(0, 1 + lift, COLS, 29 - lift)
-    if (WOLF) line(0, 's e l f  ·  a w a r e', 0xb8a0c8)
     const bounds = { x: 17, width: 46 }
     terminalRow(term, g, compact, 9, [...(g.savedSummary ? [{ key: 'c', label: 'Continue' }] : []), { key: g.savedSummary ? 'n' : 'Enter', label: 'New game' }], 3, bounds)
-    const choices = titleKeys().spans.map(s => ({ key: s.key, label: s.key === 'S' ? 'settings' : s.key === 'L' ? 'journal' : s.key === 'G' ? 'item guide' : s.key === 'V' ? 'saves' : 'ambient' }))
+    const choices = titleKeys().spans.map(s => ({ key: s.key, label: s.key === 'S' ? 'settings' : s.key === 'G' ? 'item guide' : s.key === 'V' ? 'saves' : 'ambient' }))
     terminalRow(term, g, compact, 12, choices.slice(0, 2), 3, bounds)
     terminalRow(term, g, compact, 15, choices.slice(2), 3, bounds)
     line(TITLE_SHORT_FOOT, TITLE_FOOT, 0x3c6a4a)
     line(19, `build ${__BUILD__}`, 0x3c6a4a)
-    g.menuTitle = WOLF ? 'Selfawarewolf' : 'Naqbu'
+    g.menuTitle = 'Naqbu'
     return
   }
-  // Selfawarewolf: the small word over the big one, which decodes from HERO into WOLF.
-  if (WOLF) line(4, 's e l f  ·  a w a r e', 0xb8a0c8)
-  if (!WOLF) line(14, TITLE_MOTTO, 0x56806a)
+  line(14, TITLE_MOTTO, 0x56806a)
   const t = (now - titleT0) / 1000
   const h = homageAt(t, g.calm)
-  g.menuTitle = WOLF ? 'Selfawarewolf' : 'Naqbu'
+  g.menuTitle = 'Naqbu'
   if (compact) {
     // The phone has buttons under the art; it has no keys to name.
     const bounds = { x: 17, width: 46 }
     if (g.savedSummary) line(15, g.savedSummary.slice(0, bounds.width), C.gold)
-    const choices = titleKeys().spans.map(s => ({ key: s.key, label: s.key === 'S' ? 'settings' : s.key === 'L' ? 'journal' : s.key === 'G' ? 'item guide' : s.key === 'V' ? 'saves' : 'ambient' }))
+    const choices = titleKeys().spans.map(s => ({ key: s.key, label: s.key === 'S' ? 'settings' : s.key === 'G' ? 'item guide' : s.key === 'V' ? 'saves' : 'ambient' }))
     terminalRow(term, g, compact, 16, [...(g.savedSummary ? [{ key: 'c', label: 'Continue' }] : []), { key: g.savedSummary ? 'n' : 'Enter', label: 'New game' }], 3, bounds)
     terminalRow(term, g, compact, 19, choices.slice(0, 2), 3, bounds)
     terminalRow(term, g, compact, 22, choices.slice(2), 3, bounds)
@@ -1620,16 +1477,12 @@ function drawTitle(term: Term, g: Game, now: number, compact = false): void {
   // rest, each change scrambling and settling a letter at a time.
   // A phone has two short lines, the work and its makers, kept with the links under the banner.
   if (compact) {
-    if (WOLF) line(TITLE_PHONE_CREDIT, WOLF_TEXT.subtitle, 0x8a7a98)
-    else {
-      changingLine(term, TITLE_PHONE_CREDIT, `${HOMAGES[h.before].name} (${HOMAGES[h.before].year})`, `${HOMAGES[h.now].name} (${HOMAGES[h.now].year})`, h.f, t, 0x6a8a74)
-      changingLine(term, TITLE_PHONE_CREDIT + 1, `by ${HOMAGES[h.before].by}`, `by ${HOMAGES[h.now].by}`, h.f, t, 0x56705e)
-    }
+    changingLine(term, TITLE_PHONE_CREDIT, `${HOMAGES[h.before].name} (${HOMAGES[h.before].year})`, `${HOMAGES[h.now].name} (${HOMAGES[h.now].year})`, h.f, t, 0x6a8a74)
+    changingLine(term, TITLE_PHONE_CREDIT + 1, `by ${HOMAGES[h.before].by}`, `by ${HOMAGES[h.now].by}`, h.f, t, 0x56705e)
     line(TITLE_PHONE_FOOT, TITLE_FOOT, 0x3c6a4a)
   } else {
     const credit = (i: number) => `${HOMAGES[i].name} was written by ${HOMAGES[i].by} in ${HOMAGES[i].year}`
-    if (WOLF) line(24, WOLF_TEXT.subtitle, 0x8a7a98)
-    else changingLine(term, 24, credit(h.before), credit(h.now), h.f, t, 0x56705e)
+    changingLine(term, 24, credit(h.before), credit(h.now), h.f, t, 0x56705e)
     line(TITLE_LICENSE.row, TITLE_FOOT, 0x3c6a4a)
   }
   // A portrait phone frames only the name's columns, so the build sits inside that frame's right edge.
@@ -1658,7 +1511,7 @@ function drawSheet(term: Term): void {
 }
 
 /** The menus a phone draws as narrow text (the pack, an item, incantations, shops, help, the log). */
-export const NARROW_MODES = new Set(['inv', 'info', 'spells', 'store', 'help', 'history', 'guide', 'lesson', 'lookinfo', 'journal', 'encounter', 'more', 'note'])
+export const NARROW_MODES = new Set(['inv', 'info', 'spells', 'store', 'help', 'history', 'guide', 'lesson', 'lookinfo', 'more', 'note'])
 
 /** One line of a narrow menu: text (and a glyph, a value on the right), and what a tap on it sends. */
 interface NarrowRow {
@@ -1889,7 +1742,7 @@ function drawNarrowMenu(term: Term, g: Game): void {
     const items = lay.tabs ? g.invTabItems() : g.invFiltered(g.invPurpose)
     const rows: NarrowRow[] = items.map(it => {
       const letter = g.invLetter(it)
-      return { glyph: ITEM_BY_ID.get(it.id)?.glyph ?? '?', glyphColor: g.itemColor(it), text: `${letter}) ${g.itemName(it)}`, ...(ready && it.kind === 'launcher' ? { note: g.rangedStatus(it) } : {}), color: g.isJunk(it) ? C.dim : C.text, right: values ? WOLF ? `$${g.sellPrice(it)}` : `${g.sellPrice(it)}g` : !ready && g.isUpgrade(it) ? 'upgrade' : '', rightColor: values ? C.gold : C.good, key: browse ? `#${letter}` : letter, lit: browse && g.packChoice === letter }
+      return { glyph: ITEM_BY_ID.get(it.id)?.glyph ?? '?', glyphColor: g.itemColor(it), text: `${letter}) ${g.itemName(it)}`, ...(ready && it.kind === 'launcher' ? { note: g.rangedStatus(it) } : {}), color: g.isJunk(it) ? C.dim : C.text, right: values ? `${g.sellPrice(it)}g` : !ready && g.isUpgrade(it) ? 'upgrade' : '', rightColor: values ? C.gold : C.good, key: browse ? `#${letter}` : letter, lit: browse && g.packChoice === letter }
     })
     if (!rows.length) rows.push({ text: 'Nothing here.', color: C.dim })
     for (const a of lay.actions) {
@@ -1907,7 +1760,7 @@ function drawNarrowMenu(term: Term, g: Game): void {
     const tabs = lay.tabs ? { labels: g.invTabStrip().map(t => t.label.slice(2)), on: INV_TABS.indexOf(g.invTab), keys: INV_TABS.map((_, i) => String(i + 1)) } : null
     const head: [string, number][] = ready
       ? [[`Ready: ${g.p.ranged ? g.itemName(g.p.ranged) : 'nothing'}`, C.ui], [g.rangedStatus(), C.text], ...(g.rangedPerk() ? [[g.rangedPerk(), C.dim] as [string, number]] : [])]
-      : values ? [[WOLF ? 'Cheapest first; prices are per item.' : 'Cheapest first; gold is per item.', C.dim]] : browse ? [['Tap an item to choose it.', C.dim]] : []
+      : values ? [['Cheapest first; gold is per item.', C.dim]] : browse ? [['Tap an item to choose it.', C.dim]] : []
     return narrowList(term, g, browse ? 'Pack' : INV_TITLES[g.invPurpose], head, tabs, rows)
   }
   if (g.mode === 'info' && g.infoItem) {
@@ -1924,21 +1777,21 @@ function drawNarrowMenu(term: Term, g: Game): void {
     })
     const again = g.againSpell()
     if (again) rows.unshift({ text: `Again: ${again.name}`, color: (g.p.sp ?? 0) >= again.cost ? 0x9fc8ff : C.dim, right: `${again.cost} SP`, rightColor: C.text, key: 'Enter' })
-    return narrowList(term, g, WOLF ? 'Things to say' : 'Incantations', [[`${g.p.sp ?? 0} of ${g.p.msp ?? 0} spell points`, C.dim]], null, rows)
+    return narrowList(term, g, 'Incantations', [[`${g.p.sp ?? 0} of ${g.p.msp ?? 0} spell points`, C.dim]], null, rows)
   }
   if (g.mode === 'store') {
     const m = buildingMenu(g)
-    const rows: NarrowRow[] = m.lines.map(l => ({ glyph: l.glyph?.ch, glyphColor: l.glyph?.color, text: l.text, color: l.color, right: l.right ? WOLF ? `$${l.right.trim()}` : `${l.right.trim()} gold` : undefined, rightColor: l.rightColor, key: l.key, note: l.note }))
+    const rows: NarrowRow[] = m.lines.map(l => ({ glyph: l.glyph?.ch, glyphColor: l.glyph?.color, text: l.text, color: l.color, right: l.right ? `${l.right.trim()} gold` : undefined, rightColor: l.rightColor, key: l.key, note: l.note }))
     const trading = m.tabs?.labels[0].startsWith('1-9')
     const head: [string, number][] = g.menuRows < 30
-      ? [[`${WOLF ? 'Cash' : 'Gold'}: ${g.p.gold}`, C.gold]]
-      : [[m.sub, C.dim], [`${WOLF ? 'Cash' : 'Gold'}: ${g.p.gold}`, C.gold]]
+      ? [[`Gold: ${g.p.gold}`, C.gold]]
+      : [[m.sub, C.dim], [`Gold: ${g.p.gold}`, C.gold]]
     if (trading) head.push([`Tap an item to ${g.storeSell ? 'sell' : 'buy'}.`, C.ui])
     return narrowList(term, g, m.title, head, m.tabs ? { labels: m.tabs.labels.map((l, i) => (i === 0 && l.startsWith('1-9') ? 'Buy' : i === 1 && l.startsWith('Letters') ? 'Sell' : l)), on: m.tabs.on } : null, rows)
   }
   if (g.mode === 'help') {
     const page = HELP_PAGES[g.helpPage % HELP_PAGES.length]
-    const rows: NarrowRow[] = WOLF ? [] : [{ text: 'Descent guide', key: 'descent-guide', color: C.gold }]
+    const rows: NarrowRow[] = [{ text: 'Descent guide', key: 'descent-guide', color: C.gold }]
     for (const gi of page) {
       rows.push({ text: HELP_GROUPS[gi].title, color: C.gold })
       for (const [k, v] of HELP_GROUPS[gi].keys) for (const [j, t] of wide(`${k}: ${v}`, NARROW.w - 6).entries()) rows.push({ text: j ? `  ${t}` : t, color: j ? C.dim : C.text })
@@ -2015,11 +1868,9 @@ export function savesPage(g: Game): { title: string; status: string; paragraphs:
     status: '',
     paragraphs: [
       `${g.savedSummary ?? 'Your saved run'} is still alive.`,
-      WOLF
-        ? "A new game takes this one's place, and this one cannot be continued afterwards. To keep a copy first, use Export in Settings or a slot in Saves."
-        : "A new hero takes this one's place. The family home, the gold in the bank and a share of the training pass on, as after a death; everything else about this hero is gone. To keep a copy first, use Export in Settings or a slot in Saves.",
+      "A new hero takes this one's place. The family home, the gold in the bank and a share of the training pass on, as after a death; everything else about this hero is gone. To keep a copy first, use Export in Settings or a slot in Saves.",
     ],
-    actions: [{ key: 'confirm', label: WOLF ? 'Yes, start a new game' : 'Yes, start a new hero' }],
+    actions: [{ key: 'confirm', label: 'Yes, start a new hero' }],
   }
   const n = g.slotOpen
   if (!n) return {
@@ -2206,10 +2057,10 @@ function drawIntro(term: Term, g: Game, now: number, compact = false): void {
   }
 }
 
-/** Before the descent, the weapons have plain names; the other game keeps its own names. */
+/** Before the descent, the weapons have plain names. */
 function startingItemName(id: string): string {
   const plain: Record<string, string> = { dagger: 'Dagger', tamarisk: 'Staff', shortbow: 'Bow', wmissile: 'Wand' }
-  return (!WOLF && plain[id]) || moodText(ITEM_BY_ID.get(id)!.name, 3)
+  return (plain[id]) || ITEM_BY_ID.get(id)!.name
 }
 
 /** Name both weapons so the choice never hides what a new character can use. */
@@ -2221,27 +2072,23 @@ export function kitName(k: KitDef): string {
 
 /** One short hint about using the selected weapons. */
 export function kitGuidance(cls: ClassDef, k: KitDef): string {
-  if (WOLF) return 'One weapon up close; the other fires from a distance.'
   const close = cls.id === 'asipu' ? 'Keep spells in reserve' : k.weapon === 'shortsword' ? 'Stronger up close' : 'Dagger up close'
   return `${close}; ${k.ranged === 'sling' ? 'sling fires iron shot' : k.ranged === 'shortbow' ? 'bow fires arrows' : 'the wand fires magic missiles, no ammunition needed'}.`
 }
 
 /** The same provisions accompany either pair of weapons. */
 export function kitSupplies(cls: ClassDef, k: KitDef): string {
-  const item = (id: string) => moodText(ITEM_BY_ID.get(id)!.name, 3).toLowerCase()
-  const ammo = k.ammo ? `${k.ammoQty ?? 20} ${item(k.ammo)}${k.ammo === 'ironshot' && !WOLF ? '' : 's'}; ` : ''
-  const provisions = WOLF
-    ? `${item(cls.armor)}; ${item('torch')}; 3 ${item('ration')}s; ${k.clw} ${item('clw')}; 1 ${item('phase')}`
-    : `${item(cls.armor)}; torch; 3 rations; ${k.clw} healing potion${k.clw === 1 ? '' : 's'}; 1 Phase Door`
-  return `${ammo}${provisions}; ${k.gold[0]}-${k.gold[1]} ${WOLF ? 'cash' : 'gold'}.`
+  const item = (id: string) => ITEM_BY_ID.get(id)!.name.toLowerCase()
+  const ammo = k.ammo ? `${k.ammoQty ?? 20} ${item(k.ammo)}${k.ammo === 'ironshot' ? '' : 's'}; ` : ''
+  const provisions = `${item(cls.armor)}; torch; 3 rations; ${k.clw} healing potion${k.clw === 1 ? '' : 's'}; 1 Phase Door`
+  return `${ammo}${provisions}; ${k.gold[0]}-${k.gold[1]} gold.`
 }
 
 function drawTomb(term: Term, g: Game, compact = false): void {
   const p = g.p
   if (compact) {
-    const epitaph = WOLF_EPITAPHS[g.depth] ?? WOLF_EPITAPHS[0] ?? []
-    const cause = WOLF ? moodText(epitaph[(p.turns + p.kills) % Math.max(1, epitaph.length)] ?? '', 3) : `Killed ${p.below ? `in the Kigal, level ${p.below} (${kigalFeet(p.below)} ft),` : g.depth ? `at ${g.depth * 50} ft` : 'in Eridu'} by ${p.killedBy || 'the dark'}.`
-    return drawReader(term, g, compact, { title: `Here lies ${p.name || 'Nobody'}`, status: `Level ${p.lvl} ${g.classDef.name}`, paragraphs: [cause, `${p.turns} turns · ${p.kills} ${WOLF ? 'people hurt' : 'kills'} · ${WOLF ? `$${p.gold}` : `${p.gold} gold`}`, ...(g.endNotice ? [g.endNotice] : []), ...(g.seed ? [`Seed ${g.seed}`] : [])], actions: [] })
+    const cause = `Killed ${p.below ? `in the Kigal, level ${p.below} (${kigalFeet(p.below)} ft),` : g.depth ? `at ${g.depth * 50} ft` : 'in Eridu'} by ${p.killedBy || 'the dark'}.`
+    return drawReader(term, g, compact, { title: `Here lies ${p.name || 'Nobody'}`, status: `Level ${p.lvl} ${g.classDef.name}`, paragraphs: [cause, `${p.turns} turns · ${p.kills} kills · ${`${p.gold} gold`}`, ...(g.endNotice ? [g.endNotice] : []), ...(g.seed ? [`Seed ${g.seed}`] : [])], actions: [] })
   }
   const art = [
     '            _______________________',
@@ -2272,14 +2119,6 @@ function drawTomb(term: Term, g: Game, compact = false): void {
     ...wrapLines(`by ${p.killedBy || 'the dark'}.`, 27).map((w): [string, number] => [w, C.bad]),
     [`${p.turns} turns · ${p.kills} kills`, C.dim],
   ]
-  // Selfawarewolf: the stone is written from her side, in place of the rank and the tally.
-  if (WOLF) {
-    const said = WOLF_EPITAPHS[g.depth] ?? WOLF_EPITAPHS[0] ?? []
-    const line = said.length ? said[(p.turns + p.kills) % said.length] : ''
-    lines.splice(1, 3)
-    lines.push(['', C.text])
-    for (const w of wrapLines(moodText(line, 3), 27)) lines.push([w, 0xd8c8f0])
-  }
   // The stone holds nine lines (rows 7-15).
   lines.slice(0, 9).forEach(([s, c], i) => {
     const w = s.slice(0, 27)
@@ -2288,7 +2127,6 @@ function drawTomb(term: Term, g: Game, compact = false): void {
   endNoticeLines(term, g, 18)
   center(term, 20, new Date().toDateString(), C.dim)
   if (g.seed) center(term, 22, seedLine(g.seed), C.dim)
-  if (WOLF) center(term, 26, 'K  the journal', 0x56705e)
   center(term, 27, g.heirWaiting ? '[ any key: your heir takes up the house  ·  ESC: the title ]' : '[ press any key ]', C.ui)
 }
 
@@ -2303,24 +2141,8 @@ function endNoticeLines(term: Term, g: Game, y: number): void {
 function drawWon(term: Term, g: Game, compact = false): void {
   const p = g.p
   if (compact) {
-    const said = WOLF ? (g.ending === 'release' ? WOLF_ENDINGS.release : WOLF_ENDINGS.confront).map((line, i) => moodText(line, i ? 3 : g.endMood)) : ['You lift the me out of the deep water and carry them home to Eridu.', 'You are the first to come back from the land of no return.']
-    return drawReader(term, g, compact, { title: WOLF ? g.ending === 'release' ? 'You let her go' : 'You found them' : 'You have slain Enki', status: '', paragraphs: [...said, `${p.name || 'Nobody'} · ${p.turns} turns · ${p.kills} ${WOLF ? 'people hurt' : 'kills'}`, ...(g.endNotice ? [g.endNotice] : []), ...(!WOLF ? ['The Ganzir has opened in Eridu. Go on, and the descent goes on below the Abzu.'] : [])], actions: [] })
-  }
-  if (WOLF) {
-    // Selfawarewolf's two endings: you fought him, or you let her go.
-    const said = g.ending === 'release' ? WOLF_ENDINGS.release : WOLF_ENDINGS.confront
-    center(term, 4, g.ending === 'release' ? '·  ·  ·' : '*  *  *', g.ending === 'release' ? 0xd8c8f0 : C.bad, F.MAP | F.GLOW)
-    let y = 6
-    said.forEach((l, i) => {
-      // The first line reads in the mood you ended in; the rest, level.
-      for (const w of wrapLines(moodText(l, i === 0 ? g.endMood : 3), 70)) center(term, y++, w, i === 0 ? 0xffffff : C.text, i === 0 ? F.UI | F.GLOW : F.UI)
-      y++
-    })
-    center(term, 22, `${p.name || 'Nobody'} · ${p.turns} turns · ${p.kills} people hurt`, C.dim)
-    // One row is free between the tally and the footer: the notice's first sentence fits it.
-    if (g.endNotice) center(term, 23, `${g.endNotice.split('. ')[0].replace(/\.$/, '')}.`.slice(0, 78), C.warn)
-    center(term, 27, '[ press any key ]', C.ui)
-    return
+    const said = ['You lift the me out of the deep water and carry them home to Eridu.', 'You are the first to come back from the land of no return.']
+    return drawReader(term, g, compact, { title: 'You have slain Enki', status: '', paragraphs: [...said, `${p.name || 'Nobody'} · ${p.turns} turns · ${p.kills} kills`, ...(g.endNotice ? [g.endNotice] : []), 'The Ganzir has opened in Eridu. Go on, and the descent goes on below the Abzu.'], actions: [] })
   }
   center(term, 5, '*  *  *', C.gold, F.MAP | F.GLOW)
   center(term, 7, 'You have slain Enki, Lord of the Abzu.', 0xffffff, F.UI | F.GLOW)
@@ -2332,16 +2154,6 @@ function drawWon(term: Term, g: Game, compact = false): void {
   center(term, 19, 'The Ganzir has opened in Eridu: G goes on, below the Abzu.', C.gold)
   // Above the footer's buttons, which start at row 24.
   endNoticeLines(term, g, 21)
-}
-
-/** The journal keeps whole entries, even when the terminal has room only for the newest. */
-export function journalPage(g: Game): { title: string; intro: string; entries: string[]; empty: string } {
-  return {
-    title: WOLF_TEXT.journalTitle,
-    intro: WOLF_TEXT.journalIntro,
-    entries: g.meta.journal ?? [],
-    empty: 'No entries yet. Talk to a neighbor or examine something on the street.',
-  }
 }
 
 /** Word wrap for the end screens. */

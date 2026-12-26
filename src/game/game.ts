@@ -1,7 +1,4 @@
-import { wolfWords } from './packs/wolf/vocabulary'
 import { lookTargets } from './look'
-import { encounterDef } from './encounters'
-import { wolfNeighborhood, WOLF_HOME, WOLF_ROUTE_ENCOUNTERS } from './packs/wolf/neighborhood'
 import { isLesson, lessonPages, newTutorialRun, type Lesson, type GeneralLesson, type TutorialRun } from './tutorials'
 import { noticeSecrets } from './secrets'
 import { HISTORY_PAGE_ROWS, historyPage, isExplainTopic, type ExplainTopic } from './history'
@@ -20,16 +17,11 @@ import { MAP_H, MAP_W, MAP_X, MAP_Y, distanceMap, generateDungeon, generateTown,
 import { SAVE_VERSION, packLevel, unpackLevel, type SaveData } from './persist'
 import { HOME, HOME_UPGRADE, OBELISK_COST, PACK_UPGRADE, MAX_INV, MENU_BOX, MENU_LINES_TOP, MENU_TABS_ROW, OBELISK, PACK_SLOTS, SPECIALS, STELE, GANZIR, BELOW, BRUTAL, belowPlace, kigalFeet, TELLING, TELLINGS_MAX, buildingAt, buildingKey, buildingMenu, newTown, payInterest, restock, rollSpecial, tabletName, townBuildings, type TownState } from './town'
 import { T, type GameEvent, type Item, type Level, type Message, type Monster, type Omen, type Player, type SoundId } from './types'
-import { WOLF } from './pack'
 import { BACKFIRE, NANNI_CHANCE, NANNI_LINES, VISITOR_CHANCE, VISITOR_WEIGHTS, openVisitor, placeVisitor } from './visitors'
 import { GUIDE_TABS, GUIDE_TABS_ROW, guideTabSpans } from './itemGuide'
-import { moodNow, moodSource, moodText } from './moodtext'
-import { BAND, PUSH, band, dose, moodLevel, moodTurn, newMood, push } from './mood'
-import { BLOW_VERBS, MEDS_TEXT, MOOD_SHIFT, WOLF_LINES } from './packs/wolf/rules'
-import { WOLF_TEXT, WOLF_TOWN } from './packs/wolf/world'
 import { PRIVACY_URL, SAVED_HERE, SHELL, STORE_BUILD } from '../channel'
 
-export type Mode = 'title' | 'saves' | 'name' | 'intro' | 'play' | 'inv' | 'info' | 'store' | 'spells' | 'help' | 'dir' | 'dead' | 'won' | 'history' | 'stairs' | 'settings' | 'journal' | 'guide' | 'lesson' | 'look' | 'lookinfo' | 'encounter' | 'more' | 'note'
+export type Mode = 'title' | 'saves' | 'name' | 'intro' | 'play' | 'inv' | 'info' | 'store' | 'spells' | 'help' | 'dir' | 'dead' | 'won' | 'history' | 'stairs' | 'settings' | 'guide' | 'lesson' | 'look' | 'lookinfo' | 'more' | 'note'
 export type InvPurpose = 'view' | 'quaff' | 'read' | 'wield' | 'ready' | 'eat' | 'aim' | 'drop' | 'use' | 'fire'
 export type InvTab = 'consumables' | 'gear' | 'junk'
 export type PackVerb = 'use' | 'ready' | 'aim' | 'drop'
@@ -39,7 +31,7 @@ export function packVerbs(it: Item): { verb: PackVerb; label: string; key: strin
   if (it.kind === 'wand' || it.kind === 'launcher') {
     out.push({ verb: 'ready', label: 'Equip', key: 'e' }, { verb: 'aim', label: 'Aim once', key: 'a' })
   } else {
-    const use: Record<string, string> = { potion: WOLF ? 'Take' : 'Quaff', scroll: 'Read', food: WOLF ? 'Take' : 'Eat', weapon: 'Wield', armor: 'Wear', light: 'Use as light' }
+    const use: Record<string, string> = { potion: 'Quaff', scroll: 'Read', food: 'Eat', weapon: 'Wield', armor: 'Wear', light: 'Use as light' }
     if (use[it.kind]) out.push({ verb: 'use', label: use[it.kind], key: 'u' })
   }
   out.push({ verb: 'drop', label: it.qty > 1 ? 'Drop one' : 'Drop', key: 'd' })
@@ -85,7 +77,7 @@ export const XP_TABLE = [0, 0, 10, 25, 45, 70, 100, 140, 200, 280, 380, 500, 650
 export { MAX_INV }
 
 /** Advanced character choices that can also be changed with keyboard shortcuts. */
-/** The steps of making a character, one page each (Selfawarewolf asks only the name). */
+/** The steps of making a character, one page each. */
 export type NameStep = 'class' | 'kit' | 'god' | 'name'
 
 /**
@@ -250,8 +242,6 @@ export interface Meta {
   estate?: Estate | null
   /** The Gods and shrines variant (off unless you say yes on the name screen, or in Settings). */
   gods?: boolean
-  /** Selfawarewolf: what you saw clearly, kept across deaths. */
-  journal?: string[]
   /** Topics read or skipped by this family, including its heirs. */
   lessons?: Lesson[]
 }
@@ -276,14 +266,14 @@ const SECOND_LOOK = new Set(['recall', 'aggravate', 'poison', 'sleep', 'salt'])
 export const TITLE_CHOICE = { row: 17, text: '[ C ] continue        [ N ] new game' }
 
 /**
- * The title's key line: Settings, the item guide, the ambient display and the save slots (and, in Selfawarewolf, the journal).
+ * The title's key line: Settings, the item guide, the ambient display and the save slots.
  * Each word is also a link to click or tap.
  */
 export const TITLE_KEYS_ROW = 21
 export function titleKeys(): { text: string; spans: { key: string; x0: number; x1: number }[] } {
   const items = [
     { key: 'S', label: 'S settings' },
-    ...(WOLF ? [{ key: 'L', label: 'L the journal' }] : [{ key: 'G', label: 'G item guide' }]),
+    { key: 'G', label: 'G item guide' },
     { key: 'A', label: 'A ambient' },
     { key: 'V', label: 'V saves' },
   ]
@@ -434,7 +424,7 @@ export class Game {
     if (dir) this.lookAt(this.lookX + dir[0], this.lookY + dir[1])
   }
 
-  get canTeach(): boolean { return !WOLF && this.tutorialOwner && this.legacyRun && this.prefs.hints !== false }
+  get canTeach(): boolean { return this.tutorialOwner && this.legacyRun && this.prefs.hints !== false }
   get pendingTip(): GeneralLesson | null { return this.canTeach && this.tutorial.pending && !this.meta.lessons?.includes(this.tutorial.pending) ? this.tutorial.pending : null }
 
   setHints(on: boolean): void {
@@ -494,7 +484,7 @@ export class Game {
   }
 
   openLesson(topic: Lesson | null, manual = false): void {
-    if (WOLF || !this.lv || !this.p || !['play', 'help', 'history', 'info', 'spells', 'store', 'lesson', 'more'].includes(this.mode)) return
+    if (!this.lv || !this.p || !['play', 'help', 'history', 'info', 'spells', 'store', 'lesson', 'more'].includes(this.mode)) return
     if (this.mode !== 'lesson') this.lessonBack = this.mode
     this.auto = null
     this.lessonTopic = topic
@@ -505,7 +495,7 @@ export class Game {
   }
 
   private finishLesson(): void {
-    if (this.lessonTopic && this.lessonTopic !== 'god' && this.tutorialOwner && this.legacyRun && !WOLF) {
+    if (this.lessonTopic && this.lessonTopic !== 'god' && this.tutorialOwner && this.legacyRun) {
       this.meta.lessons = [...new Set([...(this.meta.lessons ?? []), this.lessonTopic])]
       if (this.tutorial.pending === this.lessonTopic) this.tutorial.pending = null
       if (this.lessonTopic === 'spells') this.tutorial.newSpells = []
@@ -564,7 +554,7 @@ export class Game {
     if (k.startsWith('explain:')) {
       const id = Number(k.slice(8))
       const topic = Number.isInteger(id) ? this.msgs[id]?.explain : undefined
-      if (!WOLF && isExplainTopic(topic)) {
+      if (isExplainTopic(topic)) {
         this.historyScroll = page.offset
         this.historyBackKey = k
         this.historyTopic = topic
@@ -614,8 +604,6 @@ export class Game {
   private dist: Int16Array = new Int16Array(MAP_W * MAP_H)
 
   constructor(public meta: Meta) {
-    // Names read by the mood resolve against this game's player.
-    if (WOLF) moodSource(() => this.moodLv())
     this.nameBuf = meta.lastName
   }
 
@@ -625,96 +613,15 @@ export class Game {
   }
 
   fmt(s: string): string {
-    // Selfawarewolf: what a line says depends on the mood you are in when you read it.
-    const text = moodText(s.replace(/\{name\}/g, this.p?.name || 'nobody'), this.moodLv())
-    return WOLF ? wolfWords(text) : text
+    return s.replace(/\{name\}/g, this.p?.name || 'nobody')
   }
 
-  /** The mood's band, 1-5; always level (3) in a game without one. */
-  moodLv(): number {
-    return moodLevel(this.p?.mood)
-  }
-
-  /** The town's name: Eridu, or the other game's. */
   townName(): string {
-    return WOLF ? WOLF_TOWN.name : 'Eridu'
-  }
-
-  encounterId: string | null = null
-  encounterReply: number | null = null
-  encounterNotice = ''
-
-  encounterAt(x: number, y: number) {
-    return this.lv?.interactions?.find(s => s.x === x && s.y === y && encounterDef(s.id))
-  }
-
-  encounterPage() {
-    const def = this.encounterId ? encounterDef(this.encounterId) : undefined
-    const choices = def?.choices.filter(c => this.p.maxDepth >= (c.afterDepth ?? 0)) ?? []
-    const reply = this.encounterReply === null ? undefined : choices[this.encounterReply]
-    return {
-      title: def?.name ?? 'Conversation',
-      status: this.encounterReply === null ? 'Choose what to say or examine.' : this.encounterNotice,
-      paragraphs: reply ? reply.reply : def ? [this.fmt(def.scene)] : [],
-      actions: reply ? [{ key: 'Backspace', label: 'Back to conversation' }, { key: 'Escape', label: 'Leave' }]
-        : [...choices.map((c, i) => ({ key: String(i + 1), label: c.label })), { key: 'Escape', label: 'Leave' }],
-    }
-  }
-
-  private keyEncounter(k: string): void {
-    if (k === 'Escape') { this.mode = 'play'; return }
-    if (k === 'Backspace') { this.encounterReply = null; this.menuScroll = 0; return }
-    if (this.encounterReply !== null || !this.encounterId || !/^[1-9]$/.test(k)) return
-    const choices = encounterDef(this.encounterId)?.choices.filter(c => this.p.maxDepth >= (c.afterDepth ?? 0)) ?? []
-    const choice = choices[Number(k) - 1]
-    if (!choice) return
-    this.menuScroll = 0
-    this.encounterReply = Number(k) - 1
-    this.encounterNotice = choice.fact ? this.meta.journal?.includes(choice.fact) ? 'Already in your journal.' : 'Added to journal.' : ''
-    if (choice.fact) this.remember(choice.fact)
-  }
-
-  private placeRouteEncounter(): void {
-    const id = WOLF_ROUTE_ENCOUNTERS[this.depth]
-    if (!id || this.lv.interactions?.some(s => s.id === id)) return
-    const from = this.lv.up ?? [this.p.x, this.p.y]
-    const dist = distanceMap(this.lv, from[0], from[1])
-    const spots: { x: number; y: number; distance: number }[] = []
-    for (let y = 1; y < this.lv.h - 1; y++) for (let x = 1; x < this.lv.w - 1; x++) {
-      const distance = dist[idx(this.lv, x, y)]
-      if (distance < 2 || tileAt(this.lv, x, y) !== T.FLOOR || this.monsterAt(x, y) || this.lv.items.some(it => it.x === x && it.y === y) || (x === this.p.x && y === this.p.y)) continue
-      if (NEIGHBORS.filter(([dx, dy]) => tileAt(this.lv, x + dx, y + dy) === T.FLOOR).length < 5) continue
-      spots.push({ x, y, distance })
-    }
-    const spot = spots.sort((a, b) => a.distance - b.distance || a.y - b.y || a.x - b.x)[0]
-    if (spot) (this.lv.interactions ??= []).push({ id, x: spot.x, y: spot.y })
-  }
-
-  /** Where the journal goes back to. */
-  journalBack: Mode = 'title'
-
-  /** Selfawarewolf: the journal of what you saw clearly, over every run. */
-  openJournal(back: Mode): void {
-    this.journalBack = back
-    this.menuScroll = 0
-    this.mode = 'journal'
-  }
-
-  /** Selfawarewolf: keep a line seen clearly in the journal, which outlives the run. */
-  remember(line: string): void {
-    if (!WOLF) return
-    const j = (this.meta.journal ??= [])
-    const clear = moodText(line, 3)
-    if (!j.includes(clear)) {
-      j.push(clear)
-      this.emit({ t: 'cue', text: 'Added to journal', tone: 'good' })
-      this.emit({ t: 'meta' })
-      this.say('Added to journal.', C.dim)
-    }
+    return 'Eridu'
   }
 
   say(text: string, color = C.text, explain?: ExplainTopic): void {
-    this.msgs.push({ text: this.fmt(text), color, turn: this.p?.turns ?? 0, ...(!WOLF && explain ? { explain } : {}) })
+    this.msgs.push({ text: this.fmt(text), color, turn: this.p?.turns ?? 0, ...(explain ? { explain } : {}) })
     if (this.msgs.length > 200) this.msgs.splice(0, this.msgs.length - 200)
   }
 
@@ -741,9 +648,8 @@ export class Game {
 
   monName(m: Monster | MonsterDef, cap = false): string {
     const def = 'def' in m ? m.def : m
-    const name = moodNow(def.name)
-    // His images pass for him in Selfawarewolf, so they are named as he is.
-    if (def.flags?.includes('unique') || (WOLF && def.flags?.includes('illusion'))) return cap ? name[0].toUpperCase() + name.slice(1) : name
+    const name = def.name
+    if (def.flags?.includes('unique')) return cap ? name[0].toUpperCase() + name.slice(1) : name
     return `${cap ? 'The' : 'the'} ${name}`
   }
 
@@ -761,15 +667,12 @@ export class Game {
   }
 
   itemName(it: Item, reveal = false): string {
-    if (it.kind === 'gold') return WOLF ? `$${it.qty}` : `${it.qty} gold pieces`
-    const def = this.itemDef(it)
-    // Selfawarewolf names things by the mood, so the name is read before it is cut or capitalized.
-    const d = WOLF ? { ...def, name: moodNow(def.name) } : def
-    if (WOLF && (d.kind === 'potion' || d.kind === 'scroll' || d.kind === 'wand' || d.kind === 'food')) return this.wolfThing(it, d, reveal)
+    if (it.kind === 'gold') return `${it.qty} gold pieces`
+    const d = this.itemDef(it)
     const q = it.qty
     const plural = q > 1
     // Gear bonuses are always shown, so its epithet (or legendary name) is too.
-    const title = () => moodNow(gearTitle(d, epithetOf(it), this.rarity(it) === 4))
+    const title = () => gearTitle(d, epithetOf(it), this.rarity(it) === 4)
     switch (d.kind) {
       case 'weapon': {
         const bonus = it.hit || it.dmg ? ` (${sign(it.hit)},${sign(it.dmg)})` : ''
@@ -802,23 +705,6 @@ export class Game {
       default:
         return d.name
     }
-  }
-
-  /** Selfawarewolf's pills, notes, gadgets and medication: plain names, a count in brackets. */
-  private wolfThing(it: Item, d: ItemDef, reveal: boolean): string {
-    const q = it.qty
-    const one = (name: string) => `${article(name)}${name}`
-    const known = reveal || this.known.has(d.id)
-    if (d.kind === 'potion' && !known) {
-      const look = this.flavors.potion.get(d.id)!.name
-      return q > 1 ? `${look} (${q})` : one(look)
-    }
-    if (d.kind === 'scroll' && !known) {
-      const t = this.flavors.scroll.get(d.id)!
-      return q > 1 ? `${q} notes: "${t}"` : `a note: "${t}"`
-    }
-    if (d.kind === 'wand') return `${one(d.name)} (${it.charges} charge${it.charges === 1 ? '' : 's'})`
-    return q > 1 ? `${d.name} (${q})` : one(d.name)
   }
 
   // ── Run lifecycle ────────────────────────────────────────────────────────────────────
@@ -875,21 +761,16 @@ export class Game {
     this.addToInv(this.makeItem('clw', kit.clw))
     if (kit.ammo) this.addToInv(this.makeItem(kit.ammo, kit.ammoQty ?? 20))
     this.addToInv(this.makeItem('phase', 1))
-    if (WOLF) {
-      // You wake a few days behind on your pills, just under level, the cycle somewhere of its own.
-      this.p.mood = newMood(() => this.rng.next())
-      this.p.food = 2600
-    }
     this.legacyRun = opts.inherit !== false
     // The next of the line takes up the family home in the same Eridu. A shared seed builds its own.
-    const estate = this.legacyRun && !this.seeded && !WOLF ? this.meta.estate : null
+    const estate = this.legacyRun && !this.seeded ? this.meta.estate : null
     if (estate?.house) this.takeUpHouse(estate.house)
     else this.town = newTown(this.rng)
     restock(this)
     this.mode = 'play'
     this.changeLevel(0, 'start')
     if (estate?.house) this.stepOutOfHome(estate.name)
-    if (this.meta.gods && !WOLF) {
+    if (this.meta.gods) {
       this.p.god = this.godChoice
       this.p.prayedAt = -PRAYER_COOLDOWN
     }
@@ -942,7 +823,7 @@ export class Game {
    */
   placeObelisk(): void {
     const lv = this.lv
-    if (WOLF || !this.town.obelisk || this.depth !== 0 || lv.tiles.includes(T.SHOP + OBELISK.n)) return
+    if (!this.town.obelisk || this.depth !== 0 || lv.tiles.includes(T.SHOP + OBELISK.n)) return
     const door = lv.tiles.indexOf(T.SHOP + HOME.n)
     if (door < 0) return
     const [dx, dy] = [door % lv.w, Math.floor(door / lv.w)]
@@ -1049,7 +930,7 @@ export class Game {
 
   /** How many times the house has won, which is how many times harder the story is told now. */
   get telling(): number {
-    return WOLF ? 0 : Math.min(TELLINGS_MAX, this.town?.victors?.length ?? 0)
+    return Math.min(TELLINGS_MAX, this.town?.victors?.length ?? 0)
   }
 
   /** A monster's harm in this telling: its blows and spells strike harder for each victory. */
@@ -1092,7 +973,7 @@ export class Game {
    */
   placeGanzir(): void {
     const lv = this.lv
-    if (WOLF || !this.town.victors?.length || this.depth !== 0 || lv.tiles.includes(T.SHOP + GANZIR.n) || !lv.down.length) return
+    if (!this.town.victors?.length || this.depth !== 0 || lv.tiles.includes(T.SHOP + GANZIR.n) || !lv.down.length) return
     const [sx, sy] = lv.down[0]
     for (const [ox, oy] of [[3, 0], [-3, 0], [4, 0], [-4, 0], [3, 1], [-3, -1], [0, 2], [0, -2], [5, 0], [-5, 0], [6, 0], [-6, 0]]) {
       const x = sx + ox
@@ -1115,7 +996,7 @@ export class Game {
    * the run is kept again, and the Ganzir stands open in the plaza.
    */
   goOn(): void {
-    if (WOLF || this.mode !== 'won') return
+    if (this.mode !== 'won') return
     this.p.victor = true
     // The house is no longer waiting for an heir: this hero lives on.
     this.meta.estate = null
@@ -1135,7 +1016,7 @@ export class Game {
    */
   placeStele(): void {
     const lv = this.lv
-    if (WOLF || !this.town.victors?.length || this.depth !== 0 || lv.tiles.includes(T.SHOP + STELE.n) || !lv.down.length) return
+    if (!this.town.victors?.length || this.depth !== 0 || lv.tiles.includes(T.SHOP + STELE.n) || !lv.down.length) return
     const [sx, sy] = lv.down[0]
     for (const [ox, oy] of [[-3, 0], [3, 0], [-4, 0], [4, 0], [-3, -1], [3, 1], [0, -2], [0, 2], [-5, 0], [5, 0]]) {
       const x = sx + ox
@@ -1187,10 +1068,8 @@ export class Game {
    */
   private leaveEstate(): void {
     if (!this.legacyRun) return
-    const house: House | undefined = WOLF
-      ? undefined
-      : { town: { ...cloneData(this.town), home: this.town.home.filter(it => !ITEM_BY_ID.get(it.id)?.fuse) }, flavors: { potion: [...this.flavors.potion], scroll: [...this.flavors.scroll] }, known: [...this.known] }
-    this.meta.estate = { name: this.p.name, gold: this.town.bank, xp: this.p.xp, lvl: this.p.lvl, ...(house && { house }) }
+    const house: House = { town: { ...cloneData(this.town), home: this.town.home.filter(it => !ITEM_BY_ID.get(it.id)?.fuse) }, flavors: { potion: [...this.flavors.potion], scroll: [...this.flavors.scroll] }, known: [...this.known] }
+    this.meta.estate = { name: this.p.name, gold: this.town.bank, xp: this.p.xp, lvl: this.p.lvl, house }
   }
 
   // ── Persistence ──────────────────────────────────────────────────────────────────────
@@ -1199,7 +1078,7 @@ export class Game {
     return {
       v: SAVE_VERSION,
       savedAt: Date.now(),
-      summary: `${p.name} · level ${p.lvl} ${this.classDef.name} · ${this.depth ? WOLF ? themeFor(this.depth).title : this.placeLabel() : this.townName()}`,
+      summary: `${p.name} · level ${p.lvl} ${this.classDef.name} · ${this.depth ? this.placeLabel() : this.townName()}`,
       seed: this.seed,
       rng: this.rng.state,
       p,
@@ -1257,18 +1136,6 @@ export class Game {
       this.town = newTown(this.rng)
       restock(this)
     }
-    if (WOLF && this.lv.depth === 0 && this.lv.layout !== 'alder-1') {
-      const items = this.lv.items
-      this.lv = wolfNeighborhood(townBuildings(this.town))
-      ;[this.p.x, this.p.y] = WOLF_HOME
-      for (const it of items) {
-        if (tileAt(this.lv, it.x, it.y) !== T.FLOOR || this.encounterAt(it.x, it.y)) { it.x = this.p.x; it.y = this.p.y }
-        this.lv.items.push(it)
-      }
-    }
-    if (WOLF) this.placeRouteEncounter()
-    this.encounterId = null
-    this.encounterReply = null
     this.clearStaleTip()
     this.startedAt = Date.now() - d.counters.elapsed
     this.auto = null
@@ -1311,13 +1178,13 @@ export class Game {
     // up and down again is not free money; and then the plaza's lot may change hands.
     const restocking = depth === 0 && via !== 'start' && from > 0 && this.p.maxDepth > (this.town.paidDepth ?? 0)
     const lot = this.town.special
-    if (restocking && !WOLF) this.town.special = rollSpecial(this.rng)
-    this.lv = depth === 0 ? (WOLF ? wolfNeighborhood(townBuildings(this.town)) : generateTown(new Rng(this.town.seed), townBuildings(this.town))) : generateDungeon(this.rng, depth, depth === MAX_DEPTH && !below)
+    if (restocking) this.town.special = rollSpecial(this.rng)
+    this.lv = depth === 0 ? generateTown(new Rng(this.town.seed), townBuildings(this.town)) : generateDungeon(this.rng, depth, depth === MAX_DEPTH && !below)
     if (restocking) {
       this.town.paidDepth = this.p.maxDepth
       restock(this)
       payInterest(this)
-      if (!WOLF && this.town.special !== lot) this.say(this.town.special ? `${SPECIALS[this.town.special].name} has opened on the plaza.` : 'The lot at the end of the plaza stands empty this time.', C.sys)
+      if (this.town.special !== lot) this.say(this.town.special ? `${SPECIALS[this.town.special].name} has opened on the plaza.` : 'The lot at the end of the plaza stands empty this time.', C.sys)
     }
     const lv = this.lv
     // Coming up into town: the obelisk remembers where you left the dark.
@@ -1328,7 +1195,7 @@ export class Game {
       this.placeGanzir()
     }
     let pos: [number, number]
-    if (depth === 0) pos = via === 'up' && lv.down.length ? lv.down[0] : WOLF ? [...WOLF_HOME] : this.randomFloor(lv)
+    if (depth === 0) pos = via === 'up' && lv.down.length ? lv.down[0] : this.randomFloor(lv)
     else if (via === 'down' && lv.up) pos = lv.up
     else if (via === 'up' && lv.down.length) pos = lv.down[0]
     else pos = randomFloorInRoom(lv, this.rng, this.rng.pick(lv.rooms.filter(r => !r.secret)))
@@ -1342,9 +1209,8 @@ export class Game {
     this.paraImmune = 0
     this.populate()
     this.lv.populated = this.lv.monsters.length
-    if (WOLF) this.placeRouteEncounter()
     // Back in Eridu after going deeper than ever: now and then someone runs up to thank you.
-    if (!WOLF && depth === 0 && via !== 'start' && this.p.maxDepth > (this.town.giftDepth ?? 0)) {
+    if (depth === 0 && via !== 'start' && this.p.maxDepth > (this.town.giftDepth ?? 0)) {
       this.town.giftDepth = this.p.maxDepth
       if (this.rng.chance(0.4)) {
         for (let tries = 0; tries < 60; tries++) {
@@ -1361,14 +1227,10 @@ export class Game {
     if (depth > 0 && this.p.below) {
       this.say(`You enter the Kigal, level ${this.p.below} (${kigalFeet(this.p.below)} ft)${this.p.brutal ? ', the brutal way' : ''}, built in the likeness of ${theme.title}.`, this.p.brutal ? C.bad : C.eldritch)
       this.emit({ t: 'cue', text: `${this.placeLabel()} · ${theme.title}`, tone: this.p.brutal ? 'bad' : 'good' })
-    } else if (depth > 0) this.say(WOLF ? `You reach ${theme.title}.` : `You enter ${theme.title} (${depth * 50} ft).`, C.ui)
-    if (depth > 0 && !this.p.below) this.emit({ t: 'cue', text: WOLF ? theme.title : `${depth * 50} ft · ${theme.title}`, tone: 'good' })
+    } else if (depth > 0) this.say(`You enter ${theme.title} (${depth * 50} ft).`, C.ui)
+    if (depth > 0 && !this.p.below) this.emit({ t: 'cue', text: `${depth * 50} ft · ${theme.title}`, tone: 'good' })
     // A place's own words on first arrival are carved into the line, wedge by wedge.
     if (first) for (const line of theme.intro) this.styled(line, this.depth >= 7 ? C.eldritch : C.sys, 'Carved in clay')
-    if (WOLF && first && this.moodLv() === 3) for (const line of theme.intro) this.remember(line)
-    if (WOLF && depth === 0 && first) this.say('Approach a neighbor to talk or a ? marker to examine. J opens your journal. The back stairs are beside your apartment.', C.ui)
-    // Selfawarewolf: each stair down lifts you a little.
-    if (WOLF && via === 'down' && this.p.mood) push(this.p.mood, PUSH.descend)
     this.tutorialArrival(from, via)
     this.emit({ t: 'level', depth, first, via })
     this.sound('stairs')
@@ -1437,24 +1299,14 @@ export class Game {
 
   /** Checks the squares around the player for secret doors. */
   private search(): void {
-    if (!WOLF) {
-      for (const [x, y] of noticeSecrets(this.lv, { x: this.p.x, y: this.p.y, lightRadius: this.lightRadius(), searching: this.searching, god: this.p.god }, this.rng)) this.revealSecret(x, y, 'You notice a secret door.')
-      return
-    }
-    const chance = this.searching ? 0.4 : 0.08
-    for (const [dx, dy] of NEIGHBORS) {
-      const x = this.p.x + dx
-      const y = this.p.y + dy
-      if (tileAt(this.lv, x, y) !== T.SECRET || !this.rng.chance(chance)) continue
-      this.revealSecret(x, y, 'You have found a secret door.')
-    }
+    for (const [x, y] of noticeSecrets(this.lv, { x: this.p.x, y: this.p.y, lightRadius: this.lightRadius(), searching: this.searching, god: this.p.god }, this.rng)) this.revealSecret(x, y, 'You notice a secret door.')
   }
 
   private randomFloor(lv: Level): [number, number] {
     for (;;) {
       const x = this.rng.int(1, lv.w - 2)
       const y = this.rng.int(1, lv.h - 2)
-      if (lv.tiles[idx(lv, x, y)] === T.FLOOR && !this.monsterAt(x, y) && !this.encounterAt(x, y) && (x !== this.p.x || y !== this.p.y)) return [x, y]
+      if (lv.tiles[idx(lv, x, y)] === T.FLOOR && !this.monsterAt(x, y) && (x !== this.p.x || y !== this.p.y)) return [x, y]
     }
   }
 
@@ -1470,7 +1322,6 @@ export class Game {
     const lv = this.lv
     const d = lv.depth
     if (d === 0) {
-      if (WOLF) return
       const n = this.rng.int(4, 6)
       const town = MONSTERS.filter(m => m.flags?.includes('town') && !m.flags?.includes('friendly'))
       for (let i = 0; i < n; i++) {
@@ -1507,19 +1358,15 @@ export class Game {
       let [x, y] = randomFloorInRoom(lv, this.rng, room)
       // Never on a square another monster holds: he would hide under it, out of reach of blows and
       // arrows (the playthrough engine found him sharing one on 1 Abzu in 13).
-      if (this.monsterAt(x, y) || this.encounterAt(x, y) || (x === this.p.x && y === this.p.y)) {
+      if (this.monsterAt(x, y) || (x === this.p.x && y === this.p.y)) {
         const free = this.freeNear(x, y, 4)
         if (free) [x, y] = free
         else lv.monsters = lv.monsters.filter(m => m.x !== x || m.y !== y)
       }
       this.spawn(MONSTER_BY_ID.get('enki')!, x, y, false)
-      // Selfawarewolf: she is with him.
-      const her = WOLF ? MONSTER_BY_ID.get('her') : undefined
-      const near = her ? this.freeNear(x, y, 2) : null
-      if (her && near) this.spawn(her, near[0], near[1], false)
     }
     // Gods and shrines: some levels keep a shrine to one of the gods in a room.
-    if (this.meta.gods && !WOLF && lv.rooms.length > 1 && this.rng.chance(0.45)) {
+    if (this.meta.gods && lv.rooms.length > 1 && this.rng.chance(0.45)) {
       const room = lv.rooms[this.rng.int(1, lv.rooms.length - 1)]
       const [x, y] = randomFloorInRoom(lv, this.rng, room)
       if (tileAt(lv, x, y) === T.FLOOR && !lv.items.some(i => i.x === x && i.y === y)) {
@@ -1546,7 +1393,7 @@ export class Game {
       }
       this.dropGold(...randomFloorInRoom(lv, this.rng, r))
     }
-    if (WOLF || d >= MAX_DEPTH) return
+    if (d >= MAX_DEPTH) return
     // Now and then someone from Eridu has come down and set up here (visitors.ts).
     if (d >= 2 && this.rng.chance(VISITOR_CHANCE)) {
       const kind = VISITOR_WEIGHTS[weightedIndex(this.rng, VISITOR_WEIGHTS.map(w => w[1]))][0]
@@ -1654,8 +1501,8 @@ export class Game {
     return this.lv.monsters.find(m => m.x === x && m.y === y && m.hp > 0)
   }
 
-  /** Only Eridu's scruffy dogs can be befriended; dungeon beasts and the other game keep their rules. */
-  isTownDog(m: Monster): boolean { return !WOLF && this.depth === 0 && m.def.id === 'dog' }
+  /** Only Eridu's scruffy dogs can be befriended. */
+  isTownDog(m: Monster): boolean { return this.depth === 0 && m.def.id === 'dog' }
   isTameDog(m: Monster): boolean { return this.isTownDog(m) && m.tamed === true }
   monsterGlyph(m: Monster): string { return this.isTameDog(m) ? 'd' : m.def.glyph }
 
@@ -1691,7 +1538,7 @@ export class Game {
       for (let dx = -r; dx <= r; dx++) {
         const nx = x + dx
         const ny = y + dy
-        if (tileAt(this.lv, nx, ny) === T.FLOOR && !this.monsterAt(nx, ny) && !this.encounterAt(nx, ny) && (nx !== this.p.x || ny !== this.p.y)) spots.push([nx, ny])
+        if (tileAt(this.lv, nx, ny) === T.FLOOR && !this.monsterAt(nx, ny) && (nx !== this.p.x || ny !== this.p.y)) spots.push([nx, ny])
       }
     }
     return spots.length ? this.rng.pick(spots) : null
@@ -1701,7 +1548,7 @@ export class Game {
   /** Sunlight follows a recent prayer; the existing prayer turn is enough to restore it. */
   sunlightTurns(): number {
     const prayedAt = this.p.prayedAt
-    if (WOLF || this.p.god !== 'samas' || prayedAt === undefined || prayedAt < 0 || prayedAt > this.p.turns) return 0
+    if (this.p.god !== 'samas' || prayedAt === undefined || prayedAt < 0 || prayedAt > this.p.turns) return 0
     return Math.max(0, SAMAS_LIGHT_TURNS - (this.p.turns - prayedAt))
   }
 
@@ -1712,9 +1559,8 @@ export class Game {
   lightRadius(): number {
     const base = this.p.light ? (this.itemDef(this.p.light).radius ?? 1) : 1
     // The gods' gifts grow with your light; older gifts keep their extra squares too.
-    const mood = WOLF ? band(BAND.light, this.moodLv()) : 0
     const bonus = (this.p.god === 'samas' ? 0.25 : 0) + (this.p.boons?.light ?? 0)
-    return this.depth === 0 ? 30 : Math.max(this.sunlightTurns() ? SAMAS_LIGHT_RADIUS : 1, withBoon(base, bonus) + (this.p.lightBonus ?? 0) + mood)
+    return this.depth === 0 ? 30 : Math.max(this.sunlightTurns() ? SAMAS_LIGHT_RADIUS : 1, withBoon(base, bonus) + (this.p.lightBonus ?? 0))
   }
 
   updateFov(): void {
@@ -1750,7 +1596,6 @@ export class Game {
       if (m.hp <= 0 || !this.canSee(m.x, m.y)) continue
       now.add(m.uid)
       // Becoming Even can reveal an observation missed on the first sighting.
-      if (WOLF && this.moodLv() === 3 && !m.def.flags?.includes('illusion')) this.remember(`${moodText(m.def.name, 3)}: ${m.def.sight[0]}`)
       if (!this.visibleMons.has(m.uid) && !this.isTameDog(m) && !(this.depth === 0 && this.auto && this.auto.kind !== 'rest')) this.disturb()
       if (m.seenAt < 0) m.seenAt = this.p.turns
       if (!this.seenTypes.has(m.def.id)) {
@@ -1760,7 +1605,7 @@ export class Game {
         if (m.def.flags?.includes('unique') || m.def.flags?.includes('boss')) this.styled(line, this.depth >= 7 ? C.eldritch : C.sys, 'Shout')
         else this.sys(line)
         if (m.def.flags?.includes('boss')) this.emit({ t: 'boss' })
-        if (m.def.flags?.includes('boss')) this.emit({ t: 'cue', text: `${moodNow(m.def.name).split(',')[0]} is here`, tone: 'bad' })
+        if (m.def.flags?.includes('boss')) this.emit({ t: 'cue', text: `${m.def.name.split(',')[0]} is here`, tone: 'bad' })
       }
     }
     this.visibleMons = now
@@ -1786,18 +1631,18 @@ export class Game {
       if (packVerbs(item).some(v => v.verb === verb)) this.packCommand(item, verb)
       return
     }
-    if (this.menuPages && ['inv', 'info', 'store', 'spells', 'guide', 'help', 'journal', 'lookinfo', 'encounter', 'more', 'note', 'lesson', 'history', 'dead', 'won', 'saves'].includes(this.mode) && (k === 'PageUp' || k === 'PageDown')) {
+    if (this.menuPages && ['inv', 'info', 'store', 'spells', 'guide', 'help', 'lookinfo', 'more', 'note', 'lesson', 'history', 'dead', 'won', 'saves'].includes(this.mode) && (k === 'PageUp' || k === 'PageDown')) {
       const next = k === 'PageUp' ? this.menuPages.previous : this.menuPages.next
       if (next !== null) this.menuScroll = next
       return
     }
-    if (this.menuPages && ['help', 'journal', 'lookinfo', 'encounter', 'more', 'note', 'lesson', 'history', 'dead', 'won'].includes(this.mode)) {
+    if (this.menuPages && ['help', 'lookinfo', 'more', 'note', 'lesson', 'history', 'dead', 'won'].includes(this.mode)) {
       if (k === 'Home' || k === 'End') { this.menuScroll = k === 'Home' ? 0 : Number.MAX_SAFE_INTEGER; return }
       if (k === 'ArrowUp' || k === 'ArrowDown') return this.key(k === 'ArrowUp' ? 'PageUp' : 'PageDown')
     }
     // A downloaded app shows the license as a page of the game: the title's link has no text file
     // to open there and come back from.
-    if (k === 'title:license') { if (SHELL && !WOLF && this.mode === 'title') { this.menuScroll = 0; this.mode = 'note' } return }
+    if (k === 'title:license') { if (SHELL && this.mode === 'title') { this.menuScroll = 0; this.mode = 'note' } return }
     if (k === 'more:open' && ['play', 'dir', 'stairs'].includes(this.mode)) { this.auto = null; this.menuScroll = 0; this.mode = 'more'; return }
     if (k === 'descent-guide' || k === 'D' && this.mode === 'help') return this.openLesson(null, true)
     if (k === 'god:info') return this.openLesson('god')
@@ -1813,10 +1658,7 @@ export class Game {
     switch (this.mode) {
       case 'more': return this.keyMore(k)
       case 'note':
-        // Naqbu's note is the license, read from the title; Selfawarewolf's is its first-visit note.
-        if (!WOLF) { if (k === 'Enter' || k === 'Escape') this.mode = 'title'; return }
-        if (k === 'note:calm') { this.prefs.calm = true; this.emit({ t: 'prefs' }) }
-        if (['Enter', 'Escape', 'note:calm'].includes(k)) { this.mode = 'title'; this.emit({ t: 'note' }) }
+        if (k === 'Enter' || k === 'Escape') this.mode = 'title'
         return
       case 'look': return this.keyLook(k)
       case 'lookinfo':
@@ -1832,9 +1674,7 @@ export class Game {
           this.mode = 'settings'
           return
         }
-        // Selfawarewolf's journal on L, and H and K too.
-        if (WOLF && 'kKlLhH'.includes(k) && k.length === 1) return this.openJournal('title')
-        if (['g', 'G', 'i', 'I', '/'].includes(k) && !WOLF) return this.openGuide('title')
+        if (['g', 'G', 'i', 'I', '/'].includes(k)) return this.openGuide('title')
         if (k === 'f' || k === 'F') {
           this.prefs.calm = !this.prefs.calm
           this.emit({ t: 'prefs' })
@@ -1868,11 +1708,6 @@ export class Game {
         return
       case 'history':
         return this.keyHistory(k)
-      case 'encounter':
-        return this.keyEncounter(k)
-      case 'journal':
-        if (k === 'Escape') this.mode = this.journalBack
-        return
       case 'inv':
         return this.keyInv(k)
       case 'spells':
@@ -1885,14 +1720,12 @@ export class Game {
         return this.keyDir(k, shift, ctrl)
       case 'dead':
       case 'won':
-        // Selfawarewolf's journal comes back to this screen, so the heir is still offered after a look.
-        if (WOLF && (k === 'k' || k === 'K')) return this.openJournal(this.mode)
         if (Date.now() - this.deathAt <= 1200) return
-        if (this.mode === 'won' && !WOLF && (k === 'g' || k === 'G')) return this.goOn()
+        if (this.mode === 'won' && (k === 'g' || k === 'G')) return this.goOn()
         // After a death the next of the line steps out of the family home; Escape goes to the title.
         if (this.heirWaiting && k !== 'Escape') {
           // The first death tells what passes on (the intro's legacy page); later ones go straight on.
-          if (this.meta.deaths === 1 && !WOLF) {
+          if (this.meta.deaths === 1) {
             this.introKind = 'legacy'
             this.introAll = false
             this.introStep = 0
@@ -1925,8 +1758,8 @@ export class Game {
     const on = (value: boolean) => value ? 'On' : 'Off'
     return [
       { key: '?', label: 'Help' }, { key: ';', label: 'Look' },
-      ...(WOLF ? [{ key: 'J', label: 'Journal' }] : [{ key: '/', label: 'Item guide' }]),
-      ...(!WOLF && this.p.god ? [{ key: 'god:info', label: 'Your god' }] : []),
+      { key: '/', label: 'Item guide' },
+      ...(this.p.god ? [{ key: 'god:info', label: 'Your god' }] : []),
       ...(this.lv.items.some(i => i.x === this.p.x && i.y === this.p.y && i.kind !== 'gold') ? [{ key: 'g', label: 'Pick up here' }] : []),
       ...(this.p.cls === 'asipu' ? [{ key: 'f', label: 'Fire' }] : []),
       { key: 'W', label: 'Equip ranged' },
@@ -1934,7 +1767,7 @@ export class Game {
       { key: 'more:zoom:in', label: 'Zoom in' }, { key: 'more:zoom:out', label: 'Zoom out' },
       { key: 'more:pref:calm', label: `Reduced motion and effects: ${on(this.prefs.calm || this.reducedMotion)}` },
       { key: 'more:pref:cleanDisplay', label: `Clean display: ${on(!!this.prefs.cleanDisplay)}` },
-      ...(!WOLF ? [{ key: 'more:pref:hints', label: `Tutorial hints: ${on(this.prefs.hints !== false)}` }] : []),
+      { key: 'more:pref:hints', label: `Tutorial hints: ${on(this.prefs.hints !== false)}` },
       { key: 'more:pref:cues', label: `Event labels: ${on(!!this.prefs.cues)}` },
       { key: 'more:settings', label: 'Settings' },
       { key: 'more:refresh', label: 'Refresh App' },
@@ -2007,7 +1840,7 @@ export class Game {
         note: `Replaces the run and record ${SAVED_HERE} with a file's.`,
         toggle: () => this.emit({ t: 'saves', op: 'load' }),
       },
-      ...(!WOLF ? [{ key: '9', label: 'Tutorial hints', value: this.prefs.hints === false ? 'Off' : 'On', note: 'Optional advice; the Descent guide stays in Help.', toggle: () => this.setHints(this.prefs.hints === false) }] : []),
+      { key: '9', label: 'Tutorial hints', value: this.prefs.hints === false ? 'Off' : 'On', note: 'Optional advice; the Descent guide stays in Help.', toggle: () => this.setHints(this.prefs.hints === false) },
       { key: 'R', label: 'Refresh App', value: '', action: true, note: SHELL ? 'Reload the game. Your saved run is kept.' : 'Reload the app with the latest available version.', toggle: () => this.emit({ t: 'refresh' }) },
       ...(PRIVACY_URL ? [{ key: 'P', label: 'Privacy policy', value: '', action: true, note: 'Opens the privacy page outside the game.', toggle: () => this.emit({ t: 'link', href: PRIVACY_URL }) }] : []),
     ]
@@ -2104,7 +1937,7 @@ export class Game {
 
   /** How many paragraphs the story has (view.ts introPage writes them): the god's only if you worship. */
   introPages(): number {
-    return this.introKind === 'legacy' ? 5 : this.meta.gods && !WOLF ? 5 : 4
+    return this.introKind === 'legacy' || this.meta.gods ? 5 : 4
   }
   /** Which story page the intro screen shows: the descent before a first run, or the generations after a first death. */
   introKind: 'story' | 'legacy' = 'story'
@@ -2162,7 +1995,7 @@ export class Game {
 
   /** The pages of making a character, in order: class, gear, a god (optional), then the name. */
   nameSteps(): NameStep[] {
-    return WOLF ? ['name'] : ['class', 'kit', 'god', 'name']
+    return ['class', 'kit', 'god', 'name']
   }
 
   /** The page showing now. */
@@ -2199,7 +2032,7 @@ export class Game {
       this.classChoice = id as ClassId
       if (!CLASSES[this.classChoice].kits[this.kitChoice]) this.kitChoice = 0
     } else if (step === 'kit' && CLASSES[this.classChoice].kits[Number(id)]) this.kitChoice = Number(id)
-    else if (step === 'god' && !WOLF) {
+    else if (step === 'god') {
       const on = id !== 'none' && PERSONAL_GODS.some(g => g.id === id)
       if (on) this.godChoice = id
       if (!!this.meta.gods !== on || on) {
@@ -2235,8 +2068,6 @@ export class Game {
         this.nameStep++
         return
       }
-      // Naqbu tells the story first (the intro screen); the other game goes straight in.
-      if (WOLF) return this.newGame(this.nameBuf.trim())
       this.introAll = false
       this.introKind = 'story'
       this.introStep = 0
@@ -2281,8 +2112,6 @@ export class Game {
       return
     }
     if (ctrl && (k === 'p' || k === 'P')) return this.openHistory()
-    // J is the journal in this game, before vi's upper-case run command.
-    if (WOLF && k === 'J') return this.openJournal('play')
     const dir = DIRS[k] ?? DIRS[k.toLowerCase()]
     if (dir && (k.length > 1 || /[1-9]/.test(k) || k === k.toLowerCase()) && !shift) return this.act(() => this.move(dir[0], dir[1]))
     if (dir && (shift || (k.length === 1 && k !== k.toLowerCase()))) {
@@ -2301,9 +2130,8 @@ export class Game {
       case 'p':
         return this.act(() => this.pray())
       case 'R':
-        if (WOLF && this.moodLv() === 5) return this.say(MEDS_TEXT.wired, C.warn)
         // Rest stops at Hungry; eat before starting another one.
-        if (!WOLF && this.p.food <= HUNGRY) return this.say('You are too hungry to rest. Eat something first.', C.warn, 'food')
+        if (this.p.food <= HUNGRY) return this.say('You are too hungry to rest. Eat something first.', C.warn, 'food')
         this.auto = { kind: 'rest', dx: 0, dy: 0, tx: 0, ty: 0, steps: 0, turns0: this.p.turns, food0: this.p.food }
         this.say(`You begin resting${this.restForecast()}`, C.dim)
         return
@@ -2345,12 +2173,11 @@ export class Game {
       case 'M':
         return this.openHistory()
       case '/':
-        if (!WOLF) this.openGuide('play')
+        this.openGuide('play')
         return
     }
   }
 
-  /** What `5` (or a tap on yourself) does where you stand: take the stairs, pick up, or wait. */
   /**
    * What 5 does where you stand, first that applies: pick up, use a shrine, take the stairs; fire at
    * the nearest foe with a clear shot (below the town, with anything that can reach it: the ready
@@ -2770,7 +2597,7 @@ export class Game {
     const p = this.p
     const hp = Math.max(0, p.mhp - p.hp)
     const sp = Math.max(0, (p.msp ?? 0) - (p.sp ?? 0))
-    if (WOLF || p.fx.poison > 0 || (!hp && !sp)) return '.'
+    if (p.fx.poison > 0 || (!hp && !sp)) return '.'
     const period = Math.max(2, 18 - p.lvl)
     const healing = Math.ceil(hp / Math.max(1, Math.floor(p.mhp / 60))) * period - Math.min(this.regen, period)
     const hpTurns = hp ? Math.ceil(Math.max(1, healing) / (p.god === 'gula' ? 2 : 1)) : 0
@@ -2791,9 +2618,9 @@ export class Game {
     if (a.steps > 400) return this.disturb()
     if (a.kind === 'rest') {
       // What the rest took: its turns, and the food that time and healing ate.
-      const took = () => (WOLF || a.turns0 === undefined ? '' : ` after ${this.p.turns - a.turns0} turns; it cost ${mealWords(Math.max(0, (a.food0 ?? this.p.food) - this.p.food))}`)
+      const took = () => (a.turns0 === undefined ? '' : ` after ${this.p.turns - a.turns0} turns; it cost ${mealWords(Math.max(0, (a.food0 ?? this.p.food) - this.p.food))}`)
       for (let i = 0; i < restTurns && this.auto; i++) {
-        if (!WOLF && this.p.food <= HUNGRY) {
+        if (this.p.food <= HUNGRY) {
           this.say(`You stop resting${took()}.`, C.warn)
           return this.disturb()
         }
@@ -2806,7 +2633,7 @@ export class Game {
         this.act(() => true)
         if (this.p.hp < hp) this.disturb()
         // Getting hungry ends a rest, so you can eat and rest again.
-        else if (!WOLF && this.p.food <= HUNGRY) {
+        else if (this.p.food <= HUNGRY) {
           this.say(`You stop resting${took()}.`, C.warn)
           return this.disturb()
         }
@@ -2823,7 +2650,7 @@ export class Game {
       const dist = distanceMap(this.lv, a.tx, a.ty, (x, y) => {
         // A shop is a destination, never a shortcut. Its door also has to let us leave.
         if (x === this.p.x && y === this.p.y) return true
-        return (tileAt(this.lv, x, y) < T.SHOP || (x === a.tx && y === a.ty)) && !blocked.has(idx(this.lv, x, y)) && (!this.encounterAt(x, y) || (x === a.tx && y === a.ty))
+        return (tileAt(this.lv, x, y) < T.SHOP || (x === a.tx && y === a.ty)) && !blocked.has(idx(this.lv, x, y))
       })
       let best: [number, number] | null = null
       let bestD = dist[idx(this.lv, this.p.x, this.p.y)]
@@ -2872,7 +2699,7 @@ export class Game {
     let { dx, dy } = a
     const open = (x: number, y: number) => {
       const occupant = this.monsterAt(x, y)
-      return isPassable(tileAt(lv, x, y)) && !this.encounterAt(x, y) && (!occupant || this.isTameDog(occupant))
+      return isPassable(tileAt(lv, x, y)) && (!occupant || this.isTameDog(occupant))
     }
     if (lv.room[here] < 0 && dx !== 0 && dy === 0 || lv.room[here] < 0 && dy !== 0 && dx === 0) {
       const sides = [[dy, dx], [-dy, -dx]].filter(([sx, sy]) => open(this.p.x + sx, this.p.y + sy))
@@ -2896,7 +2723,7 @@ export class Game {
     if (lv.room[now] !== beforeRoom || t !== T.FLOOR || lv.items.some(i => i.x === this.p.x && i.y === this.p.y)) return this.disturb()
     for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
       const nt = tileAt(lv, this.p.x + ox, this.p.y + oy)
-      if (this.encounterAt(this.p.x + ox, this.p.y + oy) || nt === T.DOOR || nt === T.OPEN || nt === T.DOWN || nt === T.UP || nt >= T.SHOP) return this.disturb()
+      if (nt === T.DOOR || nt === T.OPEN || nt === T.DOWN || nt === T.UP || nt >= T.SHOP) return this.disturb()
     }
   }
 
@@ -2911,15 +2738,6 @@ export class Game {
     }
     const nx = p.x + dx
     const ny = p.y + dy
-    const encounter = this.encounterAt(nx, ny)
-    if (encounter) {
-      this.menuScroll = 0
-      this.encounterId = encounter.id
-      this.encounterReply = null
-      this.disturb()
-      this.mode = 'encounter'
-      return false
-    }
     const m = this.monsterAt(nx, ny)
     if (m && !this.isTameDog(m)) return this.tameDog(m) ? true : m.def.flags?.includes('friendly') ? this.thank(m) : this.attack(m)
     const t = tileAt(this.lv, nx, ny)
@@ -2936,7 +2754,7 @@ export class Game {
       return true
     }
     if (t === T.LAVA) {
-      this.say(WOLF ? 'The water is too deep to cross here.' : 'The lava hisses. That would be unwise.', C.warn)
+      this.say('The lava hisses. That would be unwise.', C.warn)
       return false
     }
     if (!isPassable(t)) {
@@ -2949,7 +2767,7 @@ export class Game {
       // Nudge a friend ahead; in a tight corner it can step into the square we leave.
       const safe = (x: number, y: number) => {
         const tile = tileAt(this.lv, x, y)
-        return (tile === T.FLOOR || tile === T.OPEN) && !this.monsterAt(x, y) && !this.encounterAt(x, y)
+        return (tile === T.FLOOR || tile === T.OPEN) && !this.monsterAt(x, y)
       }
       const ahead: [number, number] = [nx + dx, ny + dy]
       const back: [number, number] = [p.x, p.y]
@@ -2975,7 +2793,7 @@ export class Game {
       // Nidaba's gift: a quarter more.
       if (p.god === 'nidaba') g.qty = Math.round(g.qty * 1.25)
       p.gold += g.qty
-      this.say(WOLF ? `You find $${g.qty}.` : `You have found ${g.qty} gold pieces worth of ${goldName(g.qty)}.`, C.gold)
+      this.say(`You have found ${g.qty} gold pieces worth of ${goldName(g.qty)}.`, C.gold)
       this.lv.items.splice(this.lv.items.indexOf(g), 1)
       this.sound('pickup')
     }
@@ -3134,11 +2952,6 @@ export class Game {
       this.say('There is no up staircase here.', C.dim)
       return false
     }
-    // Selfawarewolf: having reached her, going back up is letting her go.
-    if (WOLF && this.depth === MAX_DEPTH && this.p.metHer) {
-      this.win('release')
-      return false
-    }
     if (!this.stairsUnderAttack()) return false
     this.say('You enter a maze of up staircases.', C.dim)
     if (this.p.below === 1) {
@@ -3154,7 +2967,6 @@ export class Game {
    * them costs the round, and what stands beside you strikes first. False if you fell.
    */
   private stairsUnderAttack(): boolean {
-    if (WOLF) return true
     const near = this.lv.monsters.some(m => m.hp > 0 && m.awake && !m.def.visitor && !m.def.flags?.includes('friendly') && !this.isTameDog(m) && cheb(m, this.p) <= 1)
     if (!near) return true
     this.say('You turn for the stairs with an enemy at your back.', C.warn)
@@ -3168,7 +2980,7 @@ export class Game {
   playerAC(): number {
     const a = this.p.armor
     const armor = a ? (this.itemDef(a).ac ?? 0) + a.ac : 0
-    return withBoon(armor, (this.p.boons?.armor ?? 0) + (this.fury ? 0.2 : 0)) + (this.p.fx.bless > 0 ? 5 : 0) + (WOLF ? band(BAND.ac, this.moodLv()) : 0)
+    return withBoon(armor, (this.p.boons?.armor ?? 0) + (this.fury ? 0.2 : 0)) + (this.p.fx.bless > 0 ? 5 : 0)
   }
 
   weaponDice(): string {
@@ -3181,8 +2993,7 @@ export class Game {
     const p = this.p
     m.awake = true
     const w = p.weapon
-    const mood = WOLF ? band(BAND.hit, this.moodLv()) * 4 : 0
-    const baseChance = clamp(75 + 3 * p.lvl + (w?.hit ?? 0) + (p.fx.hero ? 12 : 0) + (p.fx.bless ? 8 : 0) + mood - m.def.ac, 10, 96)
+    const baseChance = clamp(75 + 3 * p.lvl + (w?.hit ?? 0) + (p.fx.hero ? 12 : 0) + (p.fx.bless ? 8 : 0) - m.def.ac, 10, 96)
     const accuracy = (p.god === 'ninurta' ? 0.1 : 0) + (p.boons?.accuracy ?? 0) + (this.fury ? 0.2 : 0)
     const chance = Math.min(96, baseChance * (1 + accuracy))
     // Warriors gain extra blows and strength as they level, as in the classic roguelikes.
@@ -3308,7 +3119,6 @@ export class Game {
   }
 
   classTitle(): string {
-    if (WOLF) return this.classDef.name
     const t = this.classDef.titles
     return t[Math.min(t.length - 1, this.p.lvl - 1)]
   }
@@ -3334,7 +3144,7 @@ export class Game {
 
   /** c: open the incantations, if the player has any. */
   openSpells(): void {
-    if (this.p.cls !== 'asipu') return this.say(WOLF ? "You can't find the words. You never could." : 'You know no incantations.', C.dim)
+    if (this.p.cls !== 'asipu') return this.say('You know no incantations.', C.dim)
     this.mode = 'spells'
   }
 
@@ -3413,7 +3223,7 @@ export class Game {
         p.hp = p.mhp
         p.fx.poison = 0
         p.fx.confused = 0
-        this.say(WOLF ? 'You come out of the shower clean.' : 'You step from the bath house whole.', C.good)
+        this.say('You step from the bath house whole.', C.good)
         return true
       case 'net':
         return this.castNet()
@@ -3483,7 +3293,7 @@ export class Game {
       m.held = m.def.flags?.includes('unique') ? Math.floor(turns / 2) : turns
       if (m.held > 0) held++
     }
-    if (held) this.say(WOLF ? 'Nobody in sight can move.' : "Ningirsu's net holds them where they stand.", C.good)
+    if (held) this.say("Ningirsu's net holds them where they stand.", C.good)
     if (shook) this.say(`${this.monName(shook, true)} shakes it off at once.`, C.sys)
     return true
   }
@@ -3499,7 +3309,7 @@ export class Game {
       this.emit({ t: 'hit', x: m.x, y: m.y, color: 0xffe08a })
       this.damageMonster(m, (this.rng.roll('6d8') + p.lvl * 2) * (DEMON_OR_DEAD.has(m.def.id) ? 2 : 1))
     }
-    if (seen.length) this.say(WOLF ? 'You name every one of them.' : 'You speak the great exorcism, and the dark burns.', C.good)
+    if (seen.length) this.say('You speak the great exorcism, and the dark burns.', C.good)
     return true
   }
 
@@ -3518,8 +3328,8 @@ export class Game {
       m.y = spot[1]
       this.emit({ t: 'spell', spell: 'Blink out and in', x: m.x, y: m.y, fx, fy })
     }
-    if (sent.length) this.say(WOLF ? 'You ask, and they go.' : 'Ea speaks, and they are sent elsewhere.', C.good)
-    if (firm.length) this.say(WOLF ? 'The ones who matter stay where they are.' : 'The great ones stand firm.', C.sys)
+    if (sent.length) this.say('Ea speaks, and they are sent elsewhere.', C.good)
+    if (firm.length) this.say('The great ones stand firm.', C.sys)
     return true
   }
 
@@ -3554,7 +3364,7 @@ export class Game {
     m.hp -= Math.max(0, dmg)
     m.awake = true
     // The noise of a fight carries: sleepers near the one struck may wake (more often the deeper).
-    if (!WOLF && this.lv.depth > 0) {
+    if (this.lv.depth > 0) {
       const wake = Math.min(NOISE.max, NOISE.base + NOISE.perDepth * this.lv.depth)
       for (const o of this.lv.monsters) if (o !== m && !o.awake && o.hp > 0 && cheb(o, m) <= NOISE.radius && this.rng.chance(wake)) o.awake = true
     }
@@ -3563,7 +3373,7 @@ export class Game {
       m.shed = true
       m.hp = m.mhp
       if (this.monsterVisible(m)) {
-        this.styled(WOLF ? WOLF_LINES.shed : 'The Serpent slides out of its old skin and is young again.', C.warn, 'Rewind and retype')
+        this.styled('The Serpent slides out of its old skin and is young again.', C.warn, 'Rewind and retype')
         this.emit({ t: 'spell', spell: 'Blink out and in', x: m.x, y: m.y })
       }
     }
@@ -3589,7 +3399,6 @@ export class Game {
     if (!silent) this.omenKill(m)
     this.sound('kill')
     if (big) this.killedUniques.add(def.id)
-    if (WOLF && p.mood && !silent && !def.flags?.includes('illusion')) push(p.mood, big ? PUSH.unique : PUSH.kill)
     if (!silent && def.depth > 0 && !def.flags?.includes('illusion')) {
       const drops = big ? 2 : this.rng.chance(0.3) ? 1 : 0
       for (let i = 0; i < drops; i++) {
@@ -3603,7 +3412,7 @@ export class Game {
         }
       }
     }
-    if (def.flags?.includes('boss')) this.win('confront')
+    if (def.flags?.includes('boss')) this.win()
   }
 
   /** `quiet`: no level-up messages or cues (an inheritance at the start of a run). */
@@ -3624,7 +3433,6 @@ export class Game {
       p.sp = (p.sp ?? 0) + cls.spPerLevel
       if (quiet) continue
       this.styled(`Welcome to level ${p.lvl}.`, C.good, 'Stamped seal')
-      if (WOLF && p.mood) push(p.mood, PUSH.levelUp)
       for (const s of this.knownSpells().filter(s => s.level === p.lvl)) {
         const called = s.name.startsWith('The ') ? s.name[0].toLowerCase() + s.name.slice(1) : `the ${s.name}`
         if (this.canTeach) this.tutorial.newSpells.push(s.id)
@@ -3647,10 +3455,6 @@ export class Game {
     }
     this.emit({ t: 'hurt', amount: dmg / Math.max(1, this.p.mhp) })
     const low = this.p.mhp * 0.3
-    if (WOLF && this.p.mood) {
-      if (dmg >= this.p.mhp * 0.2) push(this.p.mood, PUSH.wound)
-      if (before >= low && this.p.hp < low) push(this.p.mood, PUSH.nearDeath)
-    }
     if (before >= low && this.p.hp < low && this.p.hp > 0) {
       // The label is shown once the turn is over, and several blows can land in one turn: it reads
       // the health you have when it is shown, not what the first of them left.
@@ -3671,7 +3475,7 @@ export class Game {
     }
     if (this.p.hp <= 0 && this.mode !== 'dead') {
       // What really did it, as it was: a tombstone is written level.
-      this.p.killedBy = moodText(by, 3)
+      this.p.killedBy = by
       this.die()
     }
   }
@@ -3695,20 +3499,12 @@ export class Game {
     this.emit({ t: 'cue', text: 'You died', tone: 'bad' })
   }
 
-  /** Selfawarewolf's ending: you fought him ('confront'), or let her go ('release'). */
-  ending: 'confront' | 'release' | null = null
-
-  /** The mood you were in at the end: the ending's first line reads in it. */
-  endMood = 3
-
-  private win(ending: 'confront' | 'release' = 'confront'): void {
-    this.ending = WOLF ? ending : null
-    this.endMood = this.moodLv()
+  private win(): void {
     this.mode = 'won'
     this.endNotice = ''
     this.deathAt = Date.now()
     this.meta.wins++
-    if (!WOLF && this.legacyRun) (this.town.victors ??= []).push({ name: this.p.name, cls: this.p.cls ?? 'warrior', lvl: this.p.lvl, turns: this.p.turns, telling: this.telling + 1 })
+    if (this.legacyRun) (this.town.victors ??= []).push({ name: this.p.name, cls: this.p.cls ?? 'warrior', lvl: this.p.lvl, turns: this.p.turns, telling: this.telling + 1 })
     this.leaveEstate()
     this.emit({ t: 'win' })
     this.emit({ t: 'cue', text: 'Victory', tone: 'good' })
@@ -3725,27 +3521,6 @@ export class Game {
     }
   }
 
-  /** Selfawarewolf: a line as you cross into another band, said in that band's voice. */
-  private moodShift(from: number, to: number): void {
-    if (!WOLF) return
-    const [fromBelow, fromAbove] = MOOD_SHIFT[to]
-    const line = to > from ? fromBelow : fromAbove
-    if (!line) return
-    const style = to >= 5 ? 'Shout' : to === 4 ? 'Wave of capitals' : to <= 1 ? 'Ink bleed' : to === 2 ? 'Whisper' : 'Glitch that settles'
-    this.styled(line, to >= 4 ? C.gold : to <= 2 ? C.dim : C.sys, style)
-    this.emit({ t: 'cue', text: WOLF_TEXT.moods[to - 1], tone: to === 3 ? 'good' : 'warn' })
-  }
-
-  /** Selfawarewolf: high enough, you see him where he is not (an illusion a blow passes through). */
-  private phantoms(): void {
-    if (!WOLF) return
-    if (this.depth === 0 || this.moodLv() < 5 || !this.rng.chance(1 / 90)) return
-    const image = MONSTER_BY_ID.get('enki-image')
-    if (!image || this.lv.monsters.filter(m => m.hp > 0 && m.def === image).length >= 2) return
-    const spot = this.freeNear(this.p.x, this.p.y, 6)
-    if (spot && Math.max(Math.abs(spot[0] - this.p.x), Math.abs(spot[1] - this.p.y)) >= 3) this.spawn(image, spot[0], spot[1], true)
-  }
-
   /**
    * From 150 ft, now and then a monster arrives on the level (as in Moria), awake, out of sight and
    * 12-20 steps away, so resting and lingering cost something. Capped at half again the level's
@@ -3753,14 +3528,14 @@ export class Game {
    */
   private wander(): void {
     const lv = this.lv
-    if (WOLF || lv.depth < WANDER.from || !this.rng.chance(1 / WANDER.every)) return
+    if (lv.depth < WANDER.from || !this.rng.chance(1 / WANDER.every)) return
     const alive = lv.monsters.filter(m => m.hp > 0 && !m.def.visitor && !m.def.flags?.includes('friendly')).length
     if (alive >= Math.ceil((lv.populated ?? 20) * WANDER.cap)) return
     const spots: [number, number][] = []
     for (let y = 1; y < lv.h - 1; y++) for (let x = 1; x < lv.w - 1; x++) {
       const i = idx(lv, x, y)
       const d = this.dist[i]
-      if (d >= WANDER.near && d <= WANDER.far && lv.tiles[i] === T.FLOOR && !this.visible[i] && !this.monsterAt(x, y) && !this.encounterAt(x, y)) spots.push([x, y])
+      if (d >= WANDER.near && d <= WANDER.far && lv.tiles[i] === T.FLOOR && !this.visible[i] && !this.monsterAt(x, y)) spots.push([x, y])
     }
     const def = spots.length ? this.pickMonster(lv.depth) : null
     if (!def) return
@@ -3780,8 +3555,7 @@ export class Game {
     this.searching = false
     const lv = this.lv
     this.dist = distanceMap(lv, p.x, p.y)
-    // Selfawarewolf: low, the world gets ahead of you; high, you get ahead of it.
-    const factor = (p.fx.haste > 0 ? 0.5 : 1) * (WOLF ? band(BAND.world, this.moodLv()) : 1)
+    const factor = p.fx.haste > 0 ? 0.5 : 1
     for (const m of [...lv.monsters]) {
       if (m.hp <= 0) continue
       m.energy += m.def.speed * factor
@@ -3795,28 +3569,14 @@ export class Game {
     // Hunger, poison, regeneration and timed effects.
     const fed = p.food
     p.food -= p.fx.haste > 0 ? 2 : 1
-    if (WOLF) {
-      // The food clock is the medication: running low loosens the mood's hold, nothing more.
-      if (fed > 1000 && p.food <= 1000) this.say(MEDS_TEXT.due, C.warn)
-      if (fed > 300 && p.food <= 300) this.say(MEDS_TEXT.missed, C.warn)
-      if (fed > 0 && p.food <= 0) this.say(MEDS_TEXT.out, C.bad)
-      p.food = Math.max(0, p.food)
-      if (p.mood) {
-        const before = moodLevel(p.mood)
-        const after = moodTurn(p.mood, p.food, FOOD_MAX)
-        if (after !== before) this.moodShift(before, after)
-        if (this.auto?.kind === 'rest') push(p.mood, PUSH.rest)
-        this.phantoms()
-      }
-    }
     if (p.fx.poison > 0) {
       p.fx.poison--
       this.hurt(1, 'poison')
       // Dead of it: the turn ends here, before a recall or anything else can move the body.
       if (p.hp <= 0) return
       if (!p.fx.poison) this.say('You feel better.', C.good)
-    } else if (WOLF || p.food > 300) {
-      const period = Math.max(2, Math.floor((18 - p.lvl) * (WOLF ? band(BAND.regen, this.moodLv()) : 1)))
+    } else if (p.food > 300) {
+      const period = Math.max(2, 18 - p.lvl)
       // Gula doubles progress even when an experienced hero already heals every other turn.
       // Waiting at full health can ready one recovery, never bank a whole run's healing.
       this.regen = Math.min(this.regen, period) + (p.god === 'gula' ? 2 : 1)
@@ -3825,24 +3585,22 @@ export class Game {
         const before = p.hp
         p.hp = Math.min(p.mhp, p.hp + Math.max(1, Math.floor(p.mhp / 60)))
         // Healing eats: your whole health back costs half a meal, whatever your level.
-        if (!WOLF) p.food -= Math.round(((p.hp - before) * MEAL * REGEN_MEALS.hp) / p.mhp)
+        p.food -= Math.round(((p.hp - before) * MEAL * REGEN_MEALS.hp) / p.mhp)
       }
       // Spell points come back steadily, faster as the āšipu grows.
       if ((p.msp ?? 0) > 0 && (p.sp ?? 0) < (p.msp ?? 0) && ++this.spRegen >= Math.max(2, 9 - Math.floor(p.lvl / 2))) {
         this.spRegen = 0
         p.sp = (p.sp ?? 0) + 1
-        if (!WOLF) p.food -= Math.round((MEAL * REGEN_MEALS.sp) / (p.msp ?? 1))
+        p.food -= Math.round((MEAL * REGEN_MEALS.sp) / (p.msp ?? 1))
       }
     }
-    if (!WOLF) {
-      // Count healing as well as time: either can carry you past a hunger warning this turn.
-      if (fed > HUNGRY && p.food <= HUNGRY) this.say('You are getting hungry.', C.warn, 'food')
-      if (fed > 300 && p.food <= 300) this.say('You are getting weak from hunger.', C.warn, 'food')
-      if (p.food <= 0 && p.turns % 5 === 0) {
-        this.say('You are starving!', C.bad, 'food')
-        this.hurt(1, 'starvation')
-        if (p.hp <= 0) return
-      }
+    // Count healing as well as time: either can carry you past a hunger warning this turn.
+    if (fed > HUNGRY && p.food <= HUNGRY) this.say('You are getting hungry.', C.warn, 'food')
+    if (fed > 300 && p.food <= 300) this.say('You are getting weak from hunger.', C.warn, 'food')
+    if (p.food <= 0 && p.turns % 5 === 0) {
+      this.say('You are starving!', C.bad, 'food')
+      this.hurt(1, 'starvation')
+      if (p.hp <= 0) return
     }
     if (p.furyUntil === p.turns) {
       delete p.furyUntil
@@ -3883,7 +3641,7 @@ export class Game {
       // Friends drift around the player: sniff, pause, then catch up around buildings.
       const safe = (x: number, y: number) => {
         const tile = tileAt(this.lv, x, y)
-        return (tile === T.FLOOR || tile === T.OPEN) && !this.encounterAt(x, y)
+        return tile === T.FLOOR || tile === T.OPEN
       }
       const steps = NEIGHBORS.map(([dx, dy]): [number, number] => [m.x + dx, m.y + dy])
         .filter(([x, y]) => safe(x, y) && !this.monsterAt(x, y) && (x !== this.p.x || y !== this.p.y))
@@ -3946,7 +3704,7 @@ export class Game {
     for (const [dx, dy] of this.rng.shuffle(NEIGHBORS.slice())) {
       const nx = m.x + dx
       const ny = m.y + dy
-      if (!inBounds(this.lv, nx, ny) || this.monsterAt(nx, ny) || this.encounterAt(nx, ny)) continue
+      if (!inBounds(this.lv, nx, ny) || this.monsterAt(nx, ny)) continue
       const d = this.dist[idx(this.lv, nx, ny)]
       if (d >= 0 && d < bestD) {
         bestD = d
@@ -3970,7 +3728,7 @@ export class Game {
       if (this.canSee(nx, ny)) this.say('You see a door burst open!', C.dim)
       return
     }
-    if (!isPassable(t) || t >= T.SHOP || this.monsterAt(nx, ny) || this.encounterAt(nx, ny)) return
+    if (!isPassable(t) || t >= T.SHOP || this.monsterAt(nx, ny)) return
     m.x = nx
     m.y = ny
   }
@@ -3986,10 +3744,10 @@ export class Game {
     const lunge = m.def.lunge!
     const clear = (x: number, y: number) => {
       const t = tileAt(this.lv, x, y)
-      return isPassable(t) && t < T.SHOP && !this.monsterAt(x, y) && !this.encounterAt(x, y)
+      return isPassable(t) && t < T.SHOP && !this.monsterAt(x, y)
     }
     if (m.lunge) {
-      // Two actions in one of your turns (a fast mood, a slow hero) still give you the turn to react.
+      // Two actions in one of your turns (a fast monster, a slow hero) still give you the turn to react.
       if (m.lungeAt === p.turns) return true
       const [tx, ty] = m.lunge
       m.lunge = undefined
@@ -4035,7 +3793,7 @@ export class Game {
         continue
       }
       let dmg = blow.dice === '0' ? 0 : this.rng.roll(blow.dice) * mult
-      const verb = WOLF ? BLOW_VERBS[blow.verb] ?? blow.verb : blow.verb
+      const verb = blow.verb
       if (dmg === 0 && !blow.effect) {
         this.say(`${name} ${verb} you.`, C.dim)
         continue
@@ -4085,7 +3843,7 @@ export class Game {
           break
       }
       if (def.hit && this.rng.chance(0.3)) this.sys(this.rng.pick(def.hit))
-      const named = moodText(def.name, 3)
+      const named = def.name
       // The whole blow, fire and all, strikes harder in a later telling.
       this.hurt(this.told(dmg), article(named, def) + named)
     }
@@ -4095,7 +3853,7 @@ export class Game {
     const items = this.p.inv.filter(i => i.kind === kind)
     if (!items.length || !this.rng.chance(0.15)) return
     const it = this.rng.pick(items)
-    this.say(WOLF ? `One of your ${kind === 'scroll' ? 'notes' : 'pills'} is ruined!` : `One of your ${kind}s ${verb}!`, C.warn)
+    this.say(`One of your ${kind}s ${verb}!`, C.warn)
     this.removeOne(it)
   }
 
@@ -4103,7 +3861,7 @@ export class Game {
     const p = this.p
     const name = this.monName(m, true)
     const path = lineTo(m.x, m.y, p.x, p.y)
-    const named = moodText(m.def.name, 3)
+    const named = m.def.name
     const by = article(named, m.def) + named
     switch (spell) {
       case 'missile':
@@ -4202,9 +3960,7 @@ export class Game {
     const list = this.invFiltered(purpose)
     if (purpose !== 'view' && purpose !== 'drop' && purpose !== 'ready' && !list.length) {
       this.say(
-        (WOLF
-          ? { quaff: 'You have nothing to take.', read: 'You have nothing to read.', wield: 'You have nothing to wield or wear.', eat: MEDS_TEXT.out, aim: 'You have nothing with charges.', use: 'You have nothing to use.', fire: 'You have nothing to fire.' }
-          : { quaff: 'You have nothing to drink or eat.', read: 'You have no scrolls.', wield: 'You have nothing to wield or wear.', eat: 'You have nothing to eat.', aim: 'You have no wands.', use: 'You have nothing to use.', fire: 'You have nothing to fire.' })[purpose],
+        ({ quaff: 'You have nothing to drink or eat.', read: 'You have no scrolls.', wield: 'You have nothing to wield or wear.', eat: 'You have nothing to eat.', aim: 'You have no wands.', use: 'You have nothing to use.', fire: 'You have nothing to fire.' })[purpose],
         C.dim,
       )
       return
@@ -4288,34 +4044,13 @@ export class Game {
    * piece that beats what you own if one turns up, otherwise strong potions they name for you.
    * Then they go back into the crowd. Returns true: talking takes the turn.
    */
-  /**
-   * Selfawarewolf: reaching her. She does not fight; she says what she says, one line a meeting,
-   * and from then on going back up the stairs at the bottom is letting her go (the release ending).
-   * Fighting him is the other ending.
-   */
-  meetHer(m: Monster): boolean {
-    if (!WOLF) return false
-    const p = this.p
-    const talk = WOLF_TEXT.her.talk
-    const n = m.talked ?? 0
-    m.talked = n + 1
-    if (!p.metHer) {
-      p.metHer = true
-      this.remember(talk[0])
-    }
-    this.styled(talk[Math.min(n, talk.length - 1)], 0xd8c8f0, 'Whisper')
-    if (n === 0) this.say('(The stairs up are behind you.)', C.dim)
-    return true
-  }
-
   thank(m: Monster): boolean {
     // Once only: a quick friend can get a second move in the same turn after it has gone.
     const at = this.lv.monsters.indexOf(m)
     if (at < 0 || m.hp <= 0) return false
-    if (WOLF && m.def.id === 'her') return this.meetHer(m)
     if (m.def.visitor) return openVisitor(this, m)
     const p = this.p
-    const who = this.rng.pick(WOLF ? WOLF_TEXT.giftGivers : ['A reed-cutter', 'A servant of the E-abzu', 'A fisherman from the quay', 'A scribe\'s apprentice', 'A boatwright', 'A brewer from the house of Ninkasi'])
+    const who = this.rng.pick(['A reed-cutter', 'A servant of the E-abzu', 'A fisherman from the quay', 'A scribe\'s apprentice', 'A boatwright', 'A brewer from the house of Ninkasi'])
     const deep = Math.min(MAX_DEPTH, p.maxDepth + 2)
     let gift: Item | null = null
     for (let k = 0; k < 40 && !gift; k++) {
@@ -4330,8 +4065,7 @@ export class Game {
     // Gone into the crowd: off the level, and out of this turn's moves.
     m.hp = 0
     this.lv.monsters.splice(at, 1)
-    if (WOLF) this.say(`${who} ${WOLF_TEXT.giftThanks.replace('{depth}', String(p.maxDepth * 50))}`, C.gold)
-    else this.say(`${who} runs up, out of breath. "You went down to ${p.maxDepth * 50} ft, for all of us. Take this."`, C.gold)
+    this.say(`${who} runs up, out of breath. "You went down to ${p.maxDepth * 50} ft, for all of us. Take this."`, C.gold)
     if (this.addToInv(gift)) {
       this.styled(`You receive ${this.itemName(gift)}.`, C.good, 'Rolled seal')
       this.autoEquip(gift)
@@ -4590,12 +4324,6 @@ export class Game {
       case 'food':
         p.food = Math.min(FOOD_MAX, p.food + (d.food ?? 1000))
         this.removeOne(it)
-        if (WOLF && p.mood) {
-          // Food is the medication: it steadies the cycle and pulls you toward level now.
-          dose(p.mood)
-          this.say(MEDS_TEXT.taken, C.good)
-          return true
-        }
         this.say(d.id === 'slimemold' ? 'That tastes good. Slightly of copper.' : 'That tastes good.')
         if (p.food >= FOOD_MAX - 200) this.say('You are full.', C.dim)
         return true
@@ -4623,7 +4351,7 @@ export class Game {
         return true
       case 'wand':
         if (it.charges <= 0) {
-          this.say(WOLF ? 'It has no charges left.' : 'The wand has no charges left.', C.dim)
+          this.say('The wand has no charges left.', C.dim)
           return true
         }
         this.pendingWand = it
@@ -4658,7 +4386,7 @@ export class Game {
   fire(): void {
     this.rearm()
     const r = this.p.ranged
-    if (!r) return this.say(WOLF ? 'You have nothing ready to fire. W chooses what to ready.' : 'You have nothing ready to fire. Press W to ready a sling, bow or wand.', C.dim, 'ammo')
+    if (!r) return this.say('You have nothing ready to fire. Press W to ready a sling, bow or wand.', C.dim, 'ammo')
     this.aimRanged(r)
   }
 
@@ -4666,7 +4394,7 @@ export class Game {
   private aimRanged(r: Item): boolean {
     if (r.kind === 'wand') {
       if (r.charges <= 0) {
-        this.say(WOLF ? 'It has no charges left.' : 'The wand has no charges left.', C.dim)
+        this.say('The wand has no charges left.', C.dim)
         return false
       }
     } else if (r.kind !== 'launcher') return false
@@ -4745,12 +4473,12 @@ export class Game {
   }
 
   rangedPerk(): string {
-    return WOLF ? '' : this.classDef.rangedPerk
+    return this.classDef.rangedPerk
   }
 
   /** Training changes the rolled damage once; every shot or charge still costs exactly one. */
   private rangedDamage(base: number, kind: 'wand' | 'launcher'): number {
-    const bonus = WOLF ? 0 : kind === 'wand' ? this.classDef.wandDamageBonus : this.classDef.launcherDamageBonus
+    const bonus = kind === 'wand' ? this.classDef.wandDamageBonus : this.classDef.launcherDamageBonus
     return Math.max(1, Math.round(base * (1 + bonus)))
   }
 
@@ -4815,7 +4543,7 @@ export class Game {
 
   /** A known potion's name: "a Potion of Healing", or what it is plainly called (Salt Water, a Spoiled Potion). */
   potionCalled(d: ItemDef, n: number | string = 1): string {
-    const called = WOLF ? undefined : d.called
+    const called = d.called
     if (called) return n === 1 ? called.one : called.many.replace('#', String(n))
     return n === 1 ? `a Potion of ${d.name}` : `${n} Potions of ${d.name}`
   }
@@ -5009,7 +4737,7 @@ export class Game {
         else this.say('There is no room here for a caravan. The letter crumbles.', C.dim)
         break
       }
-      case 'salt': p.food = Math.min(p.food, 400); this.say(WOLF ? 'It makes you throw up!' : 'The potion makes you vomit!', C.warn); around("Tiamat's flood"); break
+      case 'salt': p.food = Math.min(p.food, 400); this.say('The potion makes you vomit!', C.warn); around("Tiamat's flood"); break
       case 'phase': this.teleportPlayer(4, 10); this.styled('You feel yanked sideways.', C.sys, 'Scatter and reform'); break
       case 'teleport': this.teleportPlayer(20, 99); this.styled('You feel yourself yanked across the level.', C.sys, 'Scatter and reform'); break
       case 'light': {
@@ -5021,10 +4749,10 @@ export class Game {
         around('Šamaš flare')
         break
       }
-      case 'map': this.magicMap(30); this.styled(WOLF ? WOLF_LINES.map : 'You sense the dungeon around you.', C.good, 'Hex dump'); around('Gaze of Šamaš', 0.5); break
+      case 'map': this.magicMap(30); this.styled('You sense the dungeon around you.', C.good, 'Hex dump'); around('Gaze of Šamaš', 0.5); break
       case 'recall':
         // Reading the word wakes the house's obelisk to this hero.
-        if (!WOLF && this.town.obelisk && !p.attuned) this.say('Beside your door, the obelisk hums once: it knows you now.', C.eldritch)
+        if (this.town.obelisk && !p.attuned) this.say('Beside your door, the obelisk hums once: it knows you now.', C.eldritch)
         p.attuned = true
         if (p.fx.recall) { p.fx.recall = 0; this.say('A tension leaves the air around you.', C.dim) }
         else if (this.depth === 0 && p.maxDepth === 0) this.say('Nothing happens. There is nowhere to return to yet.', C.dim)
@@ -5106,7 +4834,7 @@ export class Game {
       return
     }
     // /: the item guide, to read what a thing does before buying it.
-    if (k === '/' && !WOLF) return this.openGuide('store')
+    if (k === '/') return this.openGuide('store')
     const pending = this.tutorial.pending
     buildingKey(this, k)
     this.clearStaleTip()
@@ -5152,9 +4880,9 @@ export class Game {
 
   // ── Renderer feed ────────────────────────────────────────────────────────────────────
   presentation(): Presentation {
-    const inGame = this.mode !== 'title' && this.mode !== 'name' && this.mode !== 'history' && this.mode !== 'lesson' && this.mode !== 'lookinfo' && this.mode !== 'encounter' && this.mode !== 'journal' && !!this.lv
+    const inGame = this.mode !== 'title' && this.mode !== 'name' && this.mode !== 'history' && this.mode !== 'lesson' && this.mode !== 'lookinfo' && !!this.lv
     const depth = inGame ? this.depth : 0
-    const chaos = this.mode === 'history' || this.mode === 'lesson' || this.mode === 'lookinfo' || this.mode === 'encounter' || this.mode === 'journal' || this.prefs.cleanDisplay ? 0 : this.mode === 'won' ? 0.04 : inGame ? themeFor(depth).chaos : 0.12
+    const chaos = this.mode === 'history' || this.mode === 'lesson' || this.mode === 'lookinfo' || this.prefs.cleanDisplay ? 0 : this.mode === 'won' ? 0.04 : inGame ? themeFor(depth).chaos : 0.12
     const res: Presentation = { depth: this.mode === 'won' ? 0 : depth, chaos, player: [54, 15], attractors: [], embers: [], movers: [], loot: [], eyes: [], boss: null }
     if (!inGame) return res
     res.player = [this.cellX(this.p.x), this.cellY(this.p.y)]
@@ -5185,7 +4913,7 @@ export class Game {
 // ── helpers ──────────────────────────────────────────────────────────────────────────
 /** What a saved run leaves when it is given up for a new one: as a death would, with the house. */
 function estateOf(d: SaveData): Estate {
-  const house: House | undefined = WOLF || !d.town ? undefined : { town: d.town, flavors: d.flavors, known: d.known }
+  const house: House | undefined = !d.town ? undefined : { town: d.town, flavors: d.flavors, known: d.known }
   return { name: d.p.name, gold: d.town?.bank ?? 0, xp: d.p.xp, lvl: d.p.lvl, ...(house && { house }) }
 }
 
@@ -5201,9 +4929,9 @@ function newRunId(): string {
 export function stairsPrompt(g: Game): { text: string; yes: [number, number]; no: [number, number] } {
   const to = g.stairsTarget()
   const below = g.p?.below ?? 0
-  const where = WOLF ? themeFor(to).title : below ? g.stairsDir === 'down' ? `Kigal ${below + 1}, ${kigalFeet(below + 1)} ft` : below === 1 ? g.townName() : `Kigal ${below - 1}, ${kigalFeet(below - 1)} ft` : to === 0 ? g.townName() : `${to * 50} ft`
-  const ask = WOLF ? `Continue to ${where}?` : g.stairsDir === 'down' ? `Stairs down to ${where}.` : `Stairs up to ${where}.`
-  const yes = WOLF ? '[Enter] Go' : g.stairsDir === 'down' ? '[Enter] Descend' : '[Enter] Climb'
+  const where = below ? g.stairsDir === 'down' ? `Kigal ${below + 1}, ${kigalFeet(below + 1)} ft` : below === 1 ? g.townName() : `Kigal ${below - 1}, ${kigalFeet(below - 1)} ft` : to === 0 ? g.townName() : `${to * 50} ft`
+  const ask = g.stairsDir === 'down' ? `Stairs down to ${where}.` : `Stairs up to ${where}.`
+  const yes = g.stairsDir === 'down' ? '[Enter] Descend' : '[Enter] Climb'
   const no = '[Esc] Stay'
   const yesAt = ask.length + 2
   const noAt = yesAt + yes.length + 3
@@ -5214,7 +4942,7 @@ export function stairsPrompt(g: Game): { text: string; yes: [number, number]; no
 const AIM_PASS = new Set(['i', 'q', 'r', 'w', 'W', 'E', 'x', 'd', 'a', 'z', 'c', 'g', ',', '<', '>', 'R', 'M', '?'])
 const NEIGHBORS: [number, number][] = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]
 const KIND_ORDER = ['weapon', 'armor', 'light', 'launcher', 'wand', 'ammo', 'scroll', 'potion', 'food']
-const AMMO_NAME: Record<string, string> = WOLF ? { shot: 'ball bearings', arrow: 'nails', bolt: 'flare cartridges' } : { shot: 'iron shots', arrow: 'arrows', bolt: 'bolts' }
+const AMMO_NAME: Record<string, string> = { shot: 'iron shots', arrow: 'arrows', bolt: 'bolts' }
 
 function stackable(it: Item): boolean {
   return it.kind === 'potion' || it.kind === 'scroll' || it.kind === 'food' || it.kind === 'ammo'
@@ -5248,7 +4976,7 @@ function sign(n: number): string {
 }
 
 function article(word: string, def?: MonsterDef): string {
-  if (def?.flags?.includes('unique') || (WOLF && def?.flags?.includes('illusion'))) return ''
+  if (def?.flags?.includes('unique')) return ''
   return /^[aeiou]/i.test(word) ? 'an ' : 'a '
 }
 

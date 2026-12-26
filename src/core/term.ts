@@ -81,8 +81,6 @@ export const F = {
   ENCHANT: 128, // lab candidate: a quiet, stationary underline below enchanted gear
 } as const
 
-/** Rewrites text as it is drawn: Selfawarewolf resolves its mood marks here. Naqbu sets none. */
-export const textHook: { fn: ((s: string) => string) | null } = { fn: null }
 
 export class Term {
   readonly glyph = new Float32Array(COLS * ROWS)
@@ -116,7 +114,6 @@ export class Term {
 
   /** Writes text; returns the column after the last character. */
   text(x: number, y: number, s: string, color: number, flags: number = F.UI, alpha = 1): number {
-    if (textHook.fn && s.includes('{')) s = textHook.fn(s)
     for (const ch of s) {
       if (x >= COLS) break
       this.put(x++, y, ch, color, 0, flags, alpha)

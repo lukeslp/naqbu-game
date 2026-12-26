@@ -1,101 +1,108 @@
 # Naqbu
 
-A Rogue-style ASCII roguelike for the browser, set in Mesopotamian myth. I built it around a
-turn-based descent from Eridu through ten procedural levels to the Abzu, with a different
-rendering era at each depth.
+You start in Eridu with a torch, a little gold and ten levels of the underworld beneath your feet.
+Enki has taken the *me*, the decrees that make a city a city. You’re going down to get them back.
 
-*Naqbu* is Akkadian for "the Deep", from the opening line of the Standard Babylonian Gilgamesh:
-*ša naqba īmuru*, "he who saw the Deep". Enki keeps the me, the decrees that make a city a city,
-in the sweet water beneath Eridu, and you go down to take them back. Fog of war, unidentified
-potions and scrolls, food, heirs and a permadeath tombstone follow the roguelike tradition.
+I built Naqbu as a turn-based ASCII roguelike. Each floor takes the terminal a generation forward,
+from the green glow of a CRT in town to light bending around Enki at the bottom. When you die,
+your heir gets the house. Bank your gold before you go.
 
-[Play in the browser](https://naqbu.com/), [play on itch](https://lukesteuber.itch.io/naqbu), or
-[get a native download](https://dr.eamer.dev/downloads/apps/naqbu/).
-The game runs client-side with no login or game server. Saves stay in local storage; Settings
-can export and import them.
+[![Get it on F-Droid](https://img.shields.io/badge/F--Droid-Naqbu-1976D2)](https://f-droid.org/packages/com.naqbu.app/)
+[![Download Naqbu](https://img.shields.io/badge/Download-Naqbu-166534)](https://lukesteuber.com/downloads/apps/naqbu/)
+
+[Play in your browser](https://naqbu.com/) or [play on itch.io](https://lukesteuber.itch.io/naqbu).
+
+*Naqbu* is Akkadian for “the Deep,” from the opening line of the Standard Babylonian Gilgamesh,
+*ša naqba īmuru*, “he who saw the Deep.”
+
+## Your first trip down
+
+1. Choose a Warrior or an āšipu, an exorcist who learns incantations. Pick your gear, choose a god
+   if you want one, and name your hero.
+2. The `@` is you. Move with the arrow keys or the direction pad. Walk into a shop to trade.
+3. Find `>` in the plaza. Step onto it and confirm to descend. Walk into a monster to attack.
+   The world takes a turn when you do.
+4. If you’re in trouble, head for `<`. Use `?` for help or open **More → Help** on a phone.
 
 ## Controls
 
+### Movement and exploration
+
+| Key or gesture | Action |
+| --- | --- |
+| Arrows, `hjkl`, `yubn` or numpad | Move or attack. Hold Shift to run. |
+| Click or tap | Travel to a square you’ve seen. Tap an adjacent square to step or attack. |
+| Wheel or pinch | Zoom in or out. Drag to pan. Movement brings the view back to your hero. |
+| `0` or double-click empty floor | Zoom all the way out. |
+| `>` or `<` | Take the stairs. At the prompt, Enter goes and Esc stays. |
+| `.` or `s` | Wait a turn and search, or reopen a shop while standing in its doorway. |
+| `5` or center of the pad | Act here. You might pick something up, use a shrine, take stairs, fire at a foe or eat. If there’s nothing to do, wait and search. |
+| `R` | Rest until healed, hungry or interrupted. |
+| `;` | Look without spending a turn. Move with arrows, cycle targets with Tab, read details with Enter and return with Esc. |
+| `M` or `Ctrl+P` | Read messages. |
+
+### Gear and combat
+
 | Key | Action |
 | --- | --- |
-| arrows / `hjkl` `yubn` / numpad | move, attack by moving into a monster |
-| Shift + direction | run |
-| click / tap | travel to a seen cell, or step/attack adjacent (a drag pans a zoomed view; a short click still does this) |
-| wheel | zoom toward the cursor; a trackpad pinch zooms the same way, and the page stays put |
-| `0` or double-click empty floor | the whole screen again (where a zoom starts, and what every screen but the map shows) |
-| on a phone | pinch the map to zoom; drag it with one finger to look around, even past the window's edge (the view returns to you when you next move) |
-| `>` `<` | use stairs (stopping on them also asks: Enter goes, Esc stays) |
-| `g` / `,` | pick up |
-| `i` | inventory: `Tab` / `1` `2` `3` switch Consumables, Gear and Junk; a ranged item's letter opens its choices |
-| in the pack | `?` then a letter: what an item does; `D` drop all junk |
-| in a shop | `1`-`9` buy (it shows how many you have), `Tab` sell by pack letter, `J` sell all junk |
-| `q` quaff (or eat: food follows the potions), `r` read, `E` eat, `w` wield/wear, `a` aim | item commands; `x` use any, `d` drop |
-| `c` | speak an incantation (āšipu) |
-| `f` | fire the ranged slot (a sling, bow or crossbow with matching ammo, or a wand); `f` again aims at the nearest monster: in a straight or diagonal line for a bow, sling or crossbow, at any angle for a wand |
-| `v` | choose a one-off shot: the ready launcher or wand, or any wand you carry |
-| `W` | Ready ranged: choose a launcher or wand for Fire |
-| `.` / `5` / `s` | wait a turn, or reopen the shop when standing on its door; `R` rest until healed |
-| `M` | message history |
-| `;` | Look: arrows move an inspection cursor, Tab cycles visible targets, Enter reads details, Esc returns; no turns pass |
-| `/` | the item guide: what every potion, scroll, wand and piece of gear does (in a shop too) |
-| `Ctrl+S` / `Ctrl+X` | save / save and quit to title (the run also autosaves and survives reloads) |
-| `?` | help, `Ctrl+P` also shows message history |
-| `F` / `V` | reduced motion and effects / event labels |
-| `5` / numpad 5 | act here: pick up, use a shrine, take the stairs, fire at the nearest foe with a clear shot, eat when hungry (nothing hostile in view), or wait and search |
-| `p` | pray to your personal god (Gods and shrines variant) |
-| `S` / `G` / `A` / `V` (title) | Settings / Item guide / Ambient / Saves |
-| touch | buttons for commands; tap a row in the pack or a shop; tap toward a target when aiming |
+| `g` or `,` | Pick up an item. |
+| `i` | Open your pack. Use Tab or `1`, `2`, `3` for Consumables, Gear and Junk. |
+| `?` then a letter in the pack | Read about an item. Choose a ranged item’s letter directly to see its actions. |
+| `q`, `r`, `E` | Quaff, read or eat. Food also appears below potions in the Quaff list. |
+| `w`, `x`, `d` | Equip, use or drop an item. Use `D` in the pack to drop all junk. |
+| `1`–`9` in a shop | Buy. Tab switches to selling by pack letter. `J` sells all junk. |
+| `/` | Open the item guide, even in a shop. |
+| `W` | Choose a launcher or wand to keep ready. |
+| `f` | Fire. Press again to aim at the nearest target. Launchers shoot straight or diagonally. Wands can aim at any angle. |
+| `v` or `a` | Choose a one-off shot or aim a carried wand. |
+| `c` or `p` | Speak an incantation as an āšipu or pray to your god if you chose one. |
+
+On a phone, tap an item or shop row to see your choices. Tap toward a target to aim.
+On the title screen, `S` opens Settings, `G` the item guide, `A` Ambient and `V` Saves.
+
+## Keep a run
+
+Naqbu saves automatically in this browser or on this device. You don’t need an account.
+Press `Ctrl+S` to save or `Ctrl+X` to save and return to the title. On a phone, use
+**More → Save and quit**.
+
+To move a run to another device, choose **Settings → Export game and character** (`7`).
+The file includes the family record. **Load game and character** (`8`) replaces the current
+run and family record after you confirm. Export first if you want to keep both.
+
+## Accessibility and display
+
+- Press `F` for **Reduced motion and effects**. This turns off flashes, glitches, screen shake
+  and flying letters. The game follows your system’s reduced motion setting even if you saved
+  Full. Bright full-screen pulses are limited to two starts in any one-second window.
+- Choose **Clean display** in Settings or More for flat letters and plain colors.
+- Press `V` during play to toggle high-contrast event labels for danger, upgrades, new depths,
+  level gains and the end of a run.
+- Tab moves through controls. Closing a screen returns focus to the control that opened it.
+  Screen readers can read Settings, story paragraphs, Messages, Explain, the Descent guide and
+  Look. The game announces messages and save notices, gives urgent warnings immediately and
+  clears old announcements when you start or restore a run.
+
+If WebGL2 won’t start, the plain terminal keeps the same 80×30 grid, colors, controls, phone
+layout and saves. To use it directly, open [Naqbu in plain mode](https://naqbu.com/?renderer=plain).
 
 ## Run and build
 
-The root package uses Node.js and `pnpm@10.18.0` (see `package.json`).
+Use Node.js 22.12 or later in the 22.x series, or Node.js 24, with `pnpm@10.18.0`.
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm dev          # Vite development server
-pnpm typecheck    # TypeScript checks
-pnpm test         # Vitest rules and interface tests
-pnpm build        # typecheck, production build, size, syntax and offline checks
-pnpm preview      # serve dist/ on port 4173
+pnpm dev          # Start Vite
+pnpm typecheck    # Check TypeScript
+pnpm test         # Run rules and interface tests
+pnpm build        # Build dist/ and check size, syntax and offline behavior
+pnpm preview      # Serve dist/ on port 4173
+pnpm smoke        # Test dist/ in Playwright Chromium
 ```
 
-```bash
-pnpm build:native    # dist-native/: the game page alone, for the app shells
-pnpm build:itch      # dist-itch/: the game for embedding in another page
-pnpm build:wolf      # dist-wolf/: Selfawarewolf, a second game on this engine
-pnpm smoke           # browser checks against dist/; needs Playwright's Chromium
-```
-
-The app shells have their own packages in `shells/android`, `shells/ios` and `shells/desktop`,
-and need the Android, Xcode or Electron toolchain.
-
-## Accessibility
-
-Settings, each story paragraph, Messages, Explain, the Descent guide and Look also have readable page text
-on desktop and phone. Settings exposes its current values and notes. A notice the terminal draws on
-its last rows in view (a save file read, a load that failed) is said in the polite live region too,
-and both live regions are emptied whenever a run is restored, the same run included, so "You died"
-is never left for a hero who is alive. Tab reaches the controls, shows the focused
-choice over the terminal, and closing a screen returns focus to the control that opened it.
-
-Game messages are announced to screen readers through a live region, and warnings (low health,
-death, a boss in sight) are announced immediately. Both regions are emptied when a new hero or
-another saved run starts, so "You died" is never left standing over a living heir. The low
-health label gives the health you have when it appears, after every blow of that turn. Event labels are on unless `V` (or Settings) turns them off: a brief
-high-contrast label for a level-up, an upgrade found, low health, a new depth, the boss and the
-end of a run. `F` and a reduced-motion setting turn on Reduced motion and effects. The system's reduced-motion
-setting takes precedence over a saved Full preference and responds while the page is open.
-Calm is a hard limit: no
-flashes, glitches, screen shake or flying letters. Bright full-screen pulses share a flash budget
-of two starts a second (WCAG 2.3.1), so mashing the stairs or trading blows can't strobe the
-screen.
-
-## Without WebGL2
-
-The game draws its terminal in 3D with WebGL2. A browser that will not start WebGL2 gets the
-plain terminal instead: the same 80×30 grid in the terminal font and each cell's own color, with
-the same controls, phone layout and saves, and no effects, looks or letter morphs. `?renderer=plain`
-asks for it on purpose.
+Run `pnpm build:native` for the app shells in `dist-native/` or `pnpm build:itch` for the
+embeddable game in `dist-itch/`. The packages in `shells/android`, `shells/ios` and
+`shells/desktop` use the Android, Xcode and Electron toolchains respectively.
 
 ## License
 
