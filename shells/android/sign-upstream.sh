@@ -5,7 +5,7 @@
 # NAQBU_ANDROID_* variables from the Keychain for this process only:
 #
 #   scripts/android-release with-signing --profile naqbu -- \
-#     <naqbu>/shells/android/sign-upstream.sh app-release-unsigned.apk naqbu-0.1.530.apk
+#     <naqbu>/shells/android/sign-upstream.sh app-release-unsigned.apk naqbu-0.1.531.apk
 #
 # apksigner reads the passwords from the environment, never from its arguments.
 set -eu

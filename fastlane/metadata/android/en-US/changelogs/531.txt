@@ -1,0 +1,5 @@
+0.1.531
+
+• The Android build now includes only Naqbu’s game code and assets.
+• The revised player guide explains the controls, accessibility settings and how to back up a save.
+• Existing saves and family records still work.
