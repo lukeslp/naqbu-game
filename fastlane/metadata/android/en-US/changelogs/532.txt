@@ -1,0 +1,7 @@
+0.1.532
+
+• Screen readers now hear every message of a long action.
+• An empty wand used with x no longer spends a turn.
+• If the saved game on your device can’t be read, the game sets that text aside before a new save can replace it.
+• The pack, shops and incantations on a desktop screen now have screen-reader equivalents, and Tab no longer dismisses the victory screen or starts an heir.
+• A shop’s “more items” line can no longer sell an item you can’t see.

@@ -15,7 +15,7 @@ import { MONSTERS, MONSTER_BY_ID, type MonsterDef, type Spell } from './data/mon
 import { boltPath, lineOfSight, lineTo } from './fov'
 import { MAP_H, MAP_W, MAP_X, MAP_Y, distanceMap, generateDungeon, generateTown, idx, inBounds, isPassable, randomFloorInRoom, tileAt } from './mapgen'
 import { SAVE_VERSION, packLevel, unpackLevel, type SaveData } from './persist'
-import { HOME, HOME_UPGRADE, OBELISK_COST, PACK_UPGRADE, MAX_INV, MENU_BOX, MENU_LINES_TOP, MENU_TABS_ROW, OBELISK, PACK_SLOTS, SPECIALS, STELE, GANZIR, BELOW, BRUTAL, belowPlace, kigalFeet, TELLING, TELLINGS_MAX, buildingAt, buildingKey, buildingMenu, newTown, payInterest, restock, rollSpecial, tabletName, townBuildings, type TownState } from './town'
+import { HOME, HOME_UPGRADE, OBELISK_COST, PACK_UPGRADE, MAX_INV, MENU_BOX, MENU_LINES_TOP, MENU_MAX_LINES, MENU_TABS_ROW, OBELISK, PACK_SLOTS, SPECIALS, STELE, GANZIR, BELOW, BRUTAL, belowPlace, kigalFeet, TELLING, TELLINGS_MAX, buildingAt, buildingKey, buildingMenu, newTown, payInterest, restock, rollSpecial, tabletName, townBuildings, type TownState } from './town'
 import { T, type GameEvent, type Item, type Level, type Message, type Monster, type Omen, type Player, type SoundId } from './types'
 import { BACKFIRE, NANNI_CHANCE, NANNI_LINES, VISITOR_CHANCE, VISITOR_WEIGHTS, openVisitor, placeVisitor } from './visitors'
 import { GUIDE_TABS, GUIDE_TABS_ROW, guideTabSpans } from './itemGuide'
@@ -349,8 +349,8 @@ export class Game {
   menuTaps: { row: number; key: string; label: string; x0?: number; x1?: number }[] | null = null
   /** The narrow menu's title (for screen readers), and how far its list is scrolled. */
   menuTitle = ''
-  /** The narrow menu's lines for screen readers, with the row a tap would hit on those that act. */
-  menuSay: { text: string; row?: number }[] = []
+  /** Menu text for screen readers, including keyboard choices beyond the drawn rows. */
+  menuSay: { text: string; row?: number; key?: string }[] = []
   menuScroll = 0
   menuTab = -1
   /** Whole item pages on a phone; each target has room for a thumb. */
@@ -2549,6 +2549,7 @@ export class Game {
       if (col < MENU_BOX.x || row < MENU_BOX.y || row >= MENU_BOX.y + MENU_BOX.h) return this.key('Escape')
       const menu = buildingMenu(this)
       if (menu.tabs && row === MENU_TABS_ROW) return this.key('Tab')
+      if (row >= MENU_LINES_TOP + MENU_MAX_LINES) return
       const line = menu.lines[row - MENU_LINES_TOP]
       return line?.key ? this.key(line.key) : undefined
     }
@@ -4352,7 +4353,8 @@ export class Game {
       case 'wand':
         if (it.charges <= 0) {
           this.say('The wand has no charges left.', C.dim)
-          return true
+          // Nothing was spent, as when it is aimed or fired: the world does not take a turn.
+          return false
         }
         this.pendingWand = it
         this.mode = 'dir'

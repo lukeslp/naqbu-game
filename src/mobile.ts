@@ -485,27 +485,33 @@ export function mountPortraitControls(ui: HTMLElement, game: Game, scene: Termin
     if (!srMenu.contains(event.relatedTarget as Node | null)) game.menuFocus = null
   })
   let srFor = ''
+  let srMode = ''
   let srTrigger: HTMLElement | null = null
   const renderSrMenu = (open: boolean) => {
     const lines = open ? game.menuSay : []
-    const actions: NonNullable<Game['menuTaps']> = []
-    const keys = new Set<string>()
+    const actions = new Map<string, string>()
     for (const action of open ? game.menuTaps ?? [] : []) {
-      if (!action.label || keys.has(action.key)) continue
-      keys.add(action.key)
-      actions.push(action)
+      if (action.label && !actions.has(action.key)) actions.set(action.key, action.label)
     }
-    const id = open ? `${game.mode}|${game.menuTitle}|${JSON.stringify(lines)}|${actions.map(t => `${t.key}:${t.label}`).join('|')}` : ''
+    for (const line of lines) if (line.key) actions.set(line.key, line.text)
+    const pages = game.menuPages
+    const page = pages && pages.total > 1 ? `Page ${pages.page} of ${pages.total}` : ''
+    const id = open ? JSON.stringify([game.mode, game.menuTitle, game.menuTab, page, lines, [...actions]]) : ''
     if (id === srFor) return
     const active = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    const activeKey = active && srMenu.contains(active) ? active.dataset.key : null
+    const activeKey = active && srMenu.contains(active) && srMode === game.mode ? active.dataset.key : null
     const fresh = !srFor && !!id
     const closing = !!srFor && !id
     if (fresh) srTrigger = trigger ?? (active && active !== document.body && !srMenu.contains(active) ? active : null)
     srFor = id
+    srMode = game.mode
     srMenu.hidden = !open
-    const paragraphs = lines.filter(line => line.row === undefined || !actions.some(action => action.row === line.row))
-    srMenu.innerHTML = open ? `<h2 id="m-sr-menu-title" tabindex="-1">${esc(game.menuTitle)}</h2>${paragraphs.map(line => `<p>${esc(line.text)}</p>`).join('')}${actions.map(action => `<button type="button" data-key="${esc(action.key)}">${esc(action.label)}</button>`).join('')}` : ''
+    const paragraphs = lines.filter(line => !line.key && line.text && line.text !== game.menuTitle && (line.row === undefined || !game.menuTaps?.some(t => t.row === line.row && t.label)))
+    const buttons = [...actions].map(([key, label]) => {
+      const tab = (game.mode === 'inv' || game.mode === 'guide') && game.menuTab >= 0 && /^[1-9]$/.test(key)
+      return `<button type="button" data-key="${esc(key)}"${tab ? ` aria-pressed="${Number(key) === game.menuTab + 1}"` : ''}>${esc(label)}</button>`
+    })
+    srMenu.innerHTML = open ? `<h2 id="m-sr-menu-title" tabindex="-1">${esc(game.menuTitle)}</h2><p role="status">${page}</p>${paragraphs.map(line => `<p>${esc(line.text)}</p>`).join('')}${buttons.join('')}` : ''
     if (open) {
       const next = (activeKey ? srMenu.querySelector<HTMLElement>(`[data-key="${CSS.escape(activeKey)}"]`) : null) ?? srMenu.querySelector<HTMLElement>('h2')
       next?.focus({ preventScroll: true })
@@ -514,6 +520,10 @@ export function mountPortraitControls(ui: HTMLElement, game: Game, scene: Termin
       const back = srTrigger
       srTrigger = null
       if (back?.isConnected && back.offsetParent !== null) back.focus({ preventScroll: true })
+      else if (MAP_MODES.includes(game.mode)) {
+        canvas.tabIndex = -1
+        canvas.focus({ preventScroll: true })
+      }
     }
   }
   srMenu.addEventListener('click', e => {
@@ -661,11 +671,11 @@ export function mountPortraitControls(ui: HTMLElement, game: Game, scene: Termin
       lookCursor.style.width = `${Math.max(6, Math.abs(b.x - a.x))}px`
       lookCursor.style.height = `${Math.max(8, Math.abs(b.y - a.y))}px`
     }
+    renderSrMenu(NARROW_MODES.has(mode) && !SHARED_READER_MODES.includes(mode) && !document.body.matches('.watching, .attract'))
     if (!touch) {
       chipEl.hidden = true
       chipId = ''
       document.body.classList.remove('on-narrow')
-      renderSrMenu(false)
       syncHistory()
       return scene.setFrame(null)
     }
@@ -700,7 +710,6 @@ export function mountPortraitControls(ui: HTMLElement, game: Game, scene: Termin
       bookPack.style.top = `${hud.getBoundingClientRect().bottom + 4}px`
       bookPack.style.bottom = `${padBox.height ? innerHeight - padBox.top + 10 : 10}px`
     }
-    renderSrMenu(narrow && NARROW_MODES.has(mode) && !SHARED_READER_MODES.includes(mode))
     if (narrow) {
       // Landscape readers use fewer rows and more pages so their text stays readable.
       const rowPixels = Math.max(1, Math.min((menuWin.width - 32) * scene.cellH / (42 * scene.cellW), (menuWin.height - 32) / game.menuRows))

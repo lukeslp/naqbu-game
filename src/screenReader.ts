@@ -149,7 +149,7 @@ export function mountScreenReader(ui: HTMLElement, game: Game, press: (key: stri
         screen.hidden = true
         // Clicking a visible log row puts focus on the canvas/body, outside its semantic copy.
         const fromLog = (previous?.id === 'history' || previous?.id === 'explain' || previous?.id === 'lesson' || previous?.id === 'look' || previous?.id === 'lookinfo') && (active === document.body || active?.id === 'game')
-        if (enabled && previous && (focused || fromLog || active?.id === 'm-sr-menu-title' || active?.closest('.screen-bar, .intro-panel, .m-look-actions'))) {
+        if (enabled && previous && (focused || fromLog || active?.closest('.screen-bar, .intro-panel, .m-look-actions'))) {
           const key = trigger?.dataset.key
           const replacement = key ? [...ui.querySelectorAll<HTMLButtonElement>('button[data-key]')].find(button => button.dataset.key === key && !screen.contains(button) && visible(button)) : null
           if (visible(trigger)) trigger.focus({ preventScroll: true })

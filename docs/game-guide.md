@@ -274,7 +274,9 @@ immediately. Overwriting, loading or deleting a slot asks for confirmation.
    replaces the current run and family record.** Export them first if you want to keep them.
    Choose Continue on the title screen to resume.
 
-A damaged file or one with a dead hero leaves your current save alone. If Save and quit fails,
+A damaged file or one with a dead hero leaves your current save alone. If the run or family
+record stored on the device can’t be read at all, the game starts as if there were none. It first
+sets the unreadable text aside so the next save doesn’t write over the only copy. If Save and quit fails,
 the game stays open so you can try again. If the game can’t store the family record after a
 death or victory, it keeps the last save and shows a warning. The title demo and Ambient
 runs never replace your save or add to your deaths or wins.

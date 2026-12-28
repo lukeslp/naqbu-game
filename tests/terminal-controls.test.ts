@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Term } from '../src/core/term'
-import { Game, type Mode } from '../src/game/game'
+import { Game, TITLE_CHOICE, TITLE_KEYS_ROW, titleKeys, type Mode } from '../src/game/game'
 import { drawGame } from '../src/game/view'
 
 const layouts = [
@@ -15,6 +15,30 @@ function tap(g: Game, compact: boolean, key: string) {
   expect(hit, `Missing terminal ${key} in ${g.mode}`).toBeDefined()
   g.click(Math.floor(((hit!.x0 ?? 20) + (hit!.x1 ?? 60) - 1) / 2), hit!.row)
 }
+
+it('bounds the desktop title choices after drawing, including the host-handled Ambient link', () => {
+  const g = new Game({ deaths: 0, wins: 0, lastName: '' })
+  g.savedSummary = 'Reader'
+  const term = screen(g, false)
+  const row = TITLE_CHOICE.row
+  g.click(40, row)
+  expect(g.events).toEqual([])
+  g.click(term.row(row).indexOf('continue'), row)
+  expect(g.events).toContainEqual({ t: 'load' })
+  g.click(term.row(row).indexOf('new game'), row)
+  expect(g.retireAsk).toBe(true)
+  for (const span of titleKeys().spans) {
+    g.mode = 'title'
+    screen(g, false)
+    expect(g.menuTaps).toContainEqual(expect.objectContaining({ ...span, row: TITLE_KEYS_ROW }))
+    g.click(span.x0, TITLE_KEYS_ROW)
+    expect(g.mode).toBe(({ S: 'settings', G: 'guide', A: 'title', V: 'saves' } as Record<string, string>)[span.key])
+  }
+  g.mode = 'title'
+  g.savedSummary = null
+  tap(g, false, 'Enter')
+  expect(g.mode).toBe('name')
+})
 
 describe.each(layouts)('$name terminal controls', ({ compact, rows }) => {
   it('pages Help forward and back through its rendered controls without closing or taking a turn', () => {

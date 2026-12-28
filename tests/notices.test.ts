@@ -71,6 +71,25 @@ describe('what a screen reader is told', () => {
     said.messages('run-1', restored)
     expect([log.textContent, alert.textContent]).toEqual(['You are in Eridu.', ''])
   })
+
+  it('says every message one action adds, and only the latest twelve of a log it meets for the first time', () => {
+    const { log, said } = regions()
+    const line = (n: number) => ({ text: `line ${n}.` })
+    const history = Array.from({ length: 20 }, (_, i) => line(i))
+    said.messages('run-1', history)
+    expect(log.textContent).toBe(history.slice(-12).map(m => m.text).join(' '))
+    // One spell that ends eight creatures writes more than twelve lines before the next frame.
+    const burst = Array.from({ length: 17 }, (_, i) => line(20 + i))
+    said.messages('run-1', [...history, ...burst])
+    expect(log.textContent).toBe(burst.map(m => m.text).join(' '))
+    // The same run restored is a log met for the first time again.
+    said.restored('run-1')
+    const kept = [...history, ...burst].map(m => ({ ...m }))
+    said.messages('run-1', kept)
+    expect(log.textContent).toBe(kept.slice(-12).map(m => m.text).join(' '))
+    said.messages('run-1', [...kept, line(99)])
+    expect(log.textContent).toBe('line 99.')
+  })
 })
 
 describe('settings kept by a build that had the online King List', () => {

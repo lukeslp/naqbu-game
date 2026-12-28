@@ -9,6 +9,8 @@ export interface LiveElement { textContent: string | null }
 export function createLiveRegions(log: LiveElement, alert: LiveElement) {
   const announced = new WeakSet<object>()
   let run: string | null = null
+  // False until this run's log has been read once: what is in it then is history.
+  let caughtUp = false
   const clear = () => {
     log.textContent = ''
     alert.textContent = ''
@@ -19,10 +21,14 @@ export function createLiveRegions(log: LiveElement, alert: LiveElement) {
       if (runId !== run) {
         run = runId
         clear()
+        caughtUp = false
       }
-      const fresh = msgs.slice(-12).filter(m => !announced.has(m))
+      // A run taken up says only its latest twelve lines, not its whole history. After that every
+      // new message is said, however many one action adds.
+      const fresh = (caughtUp ? msgs : msgs.slice(-12)).filter(m => !announced.has(m))
+      for (const m of caughtUp ? fresh : msgs) announced.add(m)
+      caughtUp = true
       if (!fresh.length) return
-      for (const m of fresh) announced.add(m)
       log.textContent = fresh.map(m => m.text).join(' ')
     },
     /** A warning (low health, a boss): said at once. */
@@ -36,6 +42,7 @@ export function createLiveRegions(log: LiveElement, alert: LiveElement) {
     /** A run was restored, perhaps the very one that was on screen: nothing said before holds now. */
     restored(runId: string): void {
       run = runId
+      caughtUp = false
       clear()
     },
   }

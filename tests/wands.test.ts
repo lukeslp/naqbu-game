@@ -57,4 +57,19 @@ describe('empty wands', () => {
     h.restore(save)
     expect([...h.p.inv, h.p.ranged].some(i => i?.kind === 'wand' && i.charges <= 0)).toBe(false)
   })
+
+  it('spend no turn when one is used from the pack, as when it is fired', () => {
+    const g = start()
+    const dry = { ...g.makeItem('wmissile'), charges: 0 }
+    g.p.inv.push(dry)
+    const { turns, food } = g.p
+    g.key('x')
+    g.key(g.invLetter(dry))
+    expect(g.msgs.at(-1)?.text).toMatch(/no charges/)
+    expect([g.p.turns, g.p.food]).toEqual([turns, food])
+    g.p.ranged = dry
+    g.key('f')
+    expect(g.msgs.at(-1)?.text).toMatch(/no charges/)
+    expect([g.p.turns, g.p.food]).toEqual([turns, food])
+  })
 })

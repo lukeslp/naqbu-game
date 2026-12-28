@@ -1,14 +1,14 @@
 import { mountTutorialTip } from './tutorialUi'
 import './styles/main.css'
 import { COLS, F, ROWS, Term, glyphHtml, POTION_GLYPH, SCROLL_GLYPH } from './core/term'
-import { SLOT_COUNT, clearRun, deleteSlot, loadMeta, loadRun, loadSettings, readSlot, replaceSaves, saveMeta, saveRun, saveSettings, writeSlot } from './core/save'
+import { SLOT_COUNT, deleteSlot, loadMeta, loadRun, loadSettings, readSlot, saveSession, saveSettings, writeSlot } from './core/save'
 import { SAVE_FILE_MAX_BYTES, makeSaveFile, readSaveFile, saveFileName } from './core/savefile'
 import { isSaveData } from './game/persist'
 import { cloneData } from './core/clone'
 import { Synth } from './fx/audio'
 import { themeFor } from './game/data/levels'
 import { MONSTER_BY_ID } from './game/data/monsters'
-import { C, Game, TITLE_CHOICE, TITLE_KEYS_ROW, titleKeys } from './game/game'
+import { C, DIRS, Game, TITLE_KEYS_ROW } from './game/game'
 import { MESSAGE_HINT, TITLE_FOOT_LINKS, TITLE_LICENSE, drawGame, settleTitle, titleLinkRow, titleLinkX, townSparks } from './game/view'
 import { createTerminal, sceneEvent } from './runtime'
 import { FxLayer, type CellFx } from './anim/layer'
@@ -97,6 +97,7 @@ async function boot(): Promise<void> {
   }
   // Character effects drawn over the terminal (for now, the title page forming out of its sheet).
   const fx = new FxLayer()
+  let saves = saveSession()
   const meta = loadMeta()
   const settings = loadSettings()
   const motionQuery = matchMedia('(prefers-reduced-motion: reduce)')
@@ -245,6 +246,7 @@ async function boot(): Promise<void> {
     }
     const current = living ? game.serialize() : null
     if (live && !isSaveData(current)) { game.lessonNotice = 'Export failed. Keep this game open.'; return }
+    if (!living && saves.changed()) return note(conflictNotice)
     const snapshot = isSaveData(current) ? current : loadRun()
     const file = makeSaveFile(snapshot, meta, new Date())
     const text = JSON.stringify(file)
@@ -281,7 +283,8 @@ async function boot(): Promise<void> {
       return false
     }
     if (ask && !confirm(`Load ${read.summary}?\n\nThis replaces the run and the record (deaths, wins, the estate) saved ${SAVED_HERE}.`)) return false
-    const result = replaceSaves(read.run, read.meta)
+    const result = saves.replace(read.run, read.meta)
+    if (saves.conflict) { note(conflictNotice); return false }
     if (result !== 'saved') {
       note(result === 'failed' ? `The load failed: ${SHELL ? 'the app' : 'this browser'} could not keep the file. Your saved game has not changed.` : 'The load failed and the family record could not be put back. Keep your save file and try loading it again.')
       return false
@@ -314,6 +317,7 @@ async function boot(): Promise<void> {
   const slotAction = (op: 'slots' | 'slot-save' | 'slot-load' | 'slot-delete', n: number) => {
     if (op === 'slot-save' && n >= 1) {
       if (ownsRun() && game.p && game.p.hp > 0) persist()
+      if (!saves.current()) { game.slotNotice = saves.conflict ? conflictNotice : 'The save failed.'; return }
       const file = makeSaveFile(loadRun(), meta, new Date())
       game.slotNotice = writeSlot(n, JSON.stringify(file))
         ? `Saved to slot ${n}: ${file.run ? `${file.run.p.name}, and the family record` : 'the family record'}.`
@@ -361,7 +365,21 @@ async function boot(): Promise<void> {
   }
 
   // ── Persistence: one autosave slot that survives reloads ─────────────────────────────
+  const conflictNotice = 'The save changed in another tab. Reload to use that save.'
+  const showConflict = () => {
+    if (!ownsRun()) return note(conflictNotice)
+    game.refreshNotice = 'Could not save. Another tab changed the save. Export this run before reloading.'
+    note(game.refreshNotice)
+    game.sys(game.refreshNotice)
+  }
   const refreshSaved = () => {
+    // Only the idle title can adopt another tab's run and family together.
+    if (game.mode === 'title' && !watching && saves.changed()) {
+      saves = saveSession()
+      game.refreshNotice = ''
+      for (const k of Object.keys(meta)) delete (meta as unknown as Record<string, unknown>)[k]
+      Object.assign(meta, loadMeta())
+    }
     const d = loadRun()
     game.savedSummary = isSaveData(d) ? d.summary : null
   }
@@ -371,7 +389,8 @@ async function boot(): Promise<void> {
   const ownsRun = () => !watching && ownedRunId !== null && ownedRunId === game.runId
   const persist = (): boolean => {
     if (!ownsRun() || !game.p || !game.lv || game.p.hp <= 0) return false
-    const saved = saveRun(game.serialize())
+    if (saves.conflict) return false
+    const saved = saves.saveRun(game.serialize())
     if (saved) lastSavedTurn = game.p.turns
     return saved
   }
@@ -401,6 +420,11 @@ async function boot(): Promise<void> {
     } finally { refreshing = false }
   }
   refreshSaved()
+  window.addEventListener('storage', () => {
+    if (saves.conflict || !saves.changed()) return
+    if (game.mode === 'title' && !watching) refreshSaved()
+    else if (!watching) showConflict()
+  })
   // A newer build is live: on the title, open it now (the run is saved first, as Refresh App
   // does); in a run, say so once and leave it to Refresh App, so play is never cut short.
   // A build served elsewhere (itch, a downloaded app) is replaced whole, never refreshed from here,
@@ -426,6 +450,7 @@ async function boot(): Promise<void> {
   const saveFailed = (asked: boolean) => {
     if (saveWarned && !asked) return
     saveWarned = true
+    if (saves.conflict) return showConflict()
     game.sys(SHELL ? 'The save failed: the app could not keep your run (storage may be full). It will not survive a restart.' : 'The save failed: this browser is not keeping your run (a private window, or storage is full). It will not survive a reload.')
   }
   /**
@@ -436,17 +461,16 @@ async function boot(): Promise<void> {
    */
   const endRun = () => {
     ownedRunId = null
-    if (saveMeta(meta)) {
-      clearRun()
+    if (saves.replace(null, meta) === 'saved') {
       game.savedSummary = null
       return
     }
     const why = SHELL ? 'The family record was not saved (storage may be full).' : 'The family record was not saved (a private window, or storage is full).'
-    game.endNotice = `${why} ${isSaveData(loadRun()) ? 'Your last save was kept.' : `It will not survive a ${SHELL ? 'restart' : 'reload'}.`}`
+    game.endNotice = saves.conflict ? conflictNotice : `${why} ${isSaveData(loadRun()) ? 'Your last save was kept.' : `It will not survive a ${SHELL ? 'restart' : 'reload'}.`}`
     game.sys(game.endNotice)
   }
   const onHide = () => {
-    persist()
+    if (ownsRun() && !persist() && saves.conflict) saveFailed(false)
   }
   window.addEventListener('pagehide', onHide)
   document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && onHide())
@@ -502,11 +526,14 @@ async function boot(): Promise<void> {
         case 'save':
           if (ownsRun() && !persist()) {
             // A failed Save and Quit leaves the living hero open so the player can try again.
-            if (game.mode === 'title') game.mode = 'play'
-            saveFailed(!e.quiet)
+            const quitting = game.mode === 'title'
+            if (quitting) game.mode = 'play'
+            saveFailed(!e.quiet || quitting)
+            if (saves.conflict && (!e.quiet || quitting) && confirm('Another tab changed the save. Export this run to a separate file?')) exportSaves(true)
           }
           break
         case 'load': {
+          if (saves.changed()) { refreshSaved(); note(conflictNotice); break }
           const d = loadRun()
           try {
             if (!isSaveData(d)) throw new Error('Damaged save')
@@ -567,7 +594,7 @@ async function boot(): Promise<void> {
         case 'prefs':
           applyMotion()
           saveSettings(settings)
-          if (!watching) saveMeta(meta)
+          if (!watching) saves.saveMeta(meta)
           break
         case 'zoom':
           if (document.body.classList.contains('portrait-touch')) mobile.zoom(e.step)
@@ -626,7 +653,7 @@ async function boot(): Promise<void> {
           // (the victory's estate cleared, since this hero lives on) is written with it.
           if (watching) break
           ownedRunId = game.runId
-          saveMeta(meta)
+          saves.saveMeta(meta)
           persist()
           break
         case 'win':
@@ -647,7 +674,7 @@ async function boot(): Promise<void> {
       // A run begins: from the name screen, or the tombstone's heir stepping out of the family home.
       if (!watching && (lastMode === 'name' || lastMode === 'intro' || lastMode === 'dead') && game.mode === 'play') {
         meta.lastName = game.p.name
-        saveMeta(meta)
+        saves.saveMeta(meta)
         ownedRunId = game.runId
         if (!persist()) saveFailed(false)
       }
@@ -716,12 +743,9 @@ async function boot(): Promise<void> {
       e.preventDefault()
       return
     }
-    if (watching) {
-      if (!launch.chrome) {
-        if (ambientFromTitle && e.key === 'Escape') { e.preventDefault(); location.replace(ambientPage(false)) }
-        return
-      }
-      takeOver()
+    if (watching && !launch.chrome) {
+      if (ambientFromTitle && e.key === 'Escape') { e.preventDefault(); location.replace(ambientPage(false)) }
+      return
     }
     if (e.metaKey || e.altKey) return
     // A modifier on its own is not a key press (Shift alone used to start a new game).
@@ -735,8 +759,10 @@ async function boot(): Promise<void> {
     if (target?.closest('.name-panel') && ['PageUp', 'PageDown', 'Home', 'End'].includes(k)) return
     if ((k === 'Enter' || k === ' ') && target?.closest('#ui button, #ui a, #ui summary')) return
     // Page controls keep native focus navigation. Inside the desktop game Tab still changes menus.
-    if (k === 'Tab' && (game.mode === 'title' || game.mode === 'name' || game.mode === 'history' || game.mode === 'lesson' || document.body.classList.contains('portrait-touch') || target?.closest('#ui button, #ui a, #ui summary, #ui .sr-screen'))) return
+    if (k === 'Tab' && (watching || ['play', 'dead', 'won', 'title', 'name', 'history', 'lesson'].includes(game.mode) || document.body.classList.contains('portrait-touch') || target?.closest('#ui button, #ui a, #ui summary, #ui .sr-screen, #m-sr-menu-title'))) return
+    if (watching && (e.repeat || e.isComposing || e.ctrlKey && e.shiftKey || k.length !== 1 && !DIRS[k] && k !== 'Enter' && k !== 'Escape')) return
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Tab', 'Backspace', 'PageUp', 'PageDown', 'Home', 'End'].includes(k) || e.ctrlKey) e.preventDefault()
+    if (watching && !takeOver()) return
     press(k, e.shiftKey, e.ctrlKey)
   })
 
@@ -866,9 +892,9 @@ async function boot(): Promise<void> {
     // The title's key line lights the word under the mouse.
     if (game.mode === 'title' && desktop()) {
       const cell = scene.pick(e.clientX, e.clientY)
-      const span = cell && cell[1] === TITLE_KEYS_ROW ? titleKeys().spans.find(s => cell[0] >= s.x0 && cell[0] < s.x1) : undefined
-      game.titleHover = span?.key ?? null
-      canvas.style.cursor = span || (cell && cell[1] === TITLE_CHOICE.row && game.savedSummary) ? 'pointer' : ''
+      const hit = cell && game.menuTaps?.find(t => cell[1] === t.row && cell[0] >= t.x0! && cell[0] < t.x1!)
+      game.titleHover = hit?.row === TITLE_KEYS_ROW ? hit.key : null
+      canvas.style.cursor = hit ? 'pointer' : ''
     }
     if (!down || down.id !== e.pointerId || down.button !== 0) return
     if (Math.hypot(e.clientX - down.x, e.clientY - down.y) <= dragPx) return
@@ -897,7 +923,7 @@ async function boot(): Promise<void> {
         if (ambientFromTitle) location.replace(ambientPage(false))
         return
       }
-      takeOver()
+      if (!takeOver()) return
     }
     settleInput()
     const cell = scene.pick(e.clientX, e.clientY)
@@ -964,6 +990,9 @@ async function boot(): Promise<void> {
   })
   const watchClock = createWatchClock(bot.step)
   const takeOver = () => {
+    if (saves.changed()) { note(conflictNotice); return false }
+    if (saves.occupied && !confirm('Take over this descent and replace your saved run?')) return false
+    if (saves.changed()) { note(conflictNotice); return false }
     if (watchMeta) {
       for (const k of Object.keys(meta)) delete (meta as unknown as Record<string, unknown>)[k]
       Object.assign(meta, JSON.parse(watchMeta))
@@ -973,6 +1002,7 @@ async function boot(): Promise<void> {
     ownedRunId = game.p && game.mode === 'play' ? game.runId : null
     audio.setMuted(!AUDIO_ENABLED || settings.muted)
     game.sys('You take over the descent.')
+    return true
   }
   if (launch.watch) {
     document.body.classList.add('watching')
@@ -1312,7 +1342,7 @@ async function boot(): Promise<void> {
     // Fit a phone's new object before drawing it; gliding from a tight map zoom clips its edges.
     const phoneObject = portraitNow && framedBox !== null && fx.current('box') === frameFx
     scene.cutMotion = quiet() || isTablet(game.mode) || isTablet(previousMode) || game.mode === 'look' || zoom.dragging || mobile.dragging() || phoneObject
-    titleMenu.update()
+    titleMenu.update(!watching)
     // An āšipu's Log button becomes Cast (the log stays on M and in the help).
     const asipu = game.p?.cls === 'asipu'
     // The rail's fire button shows the letter of what it would fire.

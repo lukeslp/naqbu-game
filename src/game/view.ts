@@ -288,7 +288,7 @@ function drawMenuNavigation(term: Term, g: Game, compact: boolean): void {
   const tap = (row: number, key: string, label: string, x0 = 0, x1 = COLS) => g.menuTaps!.push({ row, key, label, x0, x1 })
   let actions: TerminalAction[] = []
   const pages = g.menuPages
-  if (pages && pages.total > 1) actions.push({ key: 'PageUp', label: 'Prev', disabled: pages.previous === null }, { key: 'PageDown', label: 'Next', disabled: pages.next === null })
+  if (pages && pages.total > 1 && (compact || mode !== 'store')) actions.push({ key: 'PageUp', label: 'Prev', disabled: pages.previous === null }, { key: 'PageDown', label: 'Next', disabled: pages.next === null })
   if (!compact) {
     if (mode === 'inv') {
       const lay = g.invLayout()
@@ -296,14 +296,12 @@ function drawMenuNavigation(term: Term, g: Game, compact: boolean): void {
       lay.actions.forEach((a, i) => tap(lay.first + Math.max(lay.items.length, 1) + i, a.key, a.label, INV_X, COLS))
       if (lay.tabs) g.invTabStrip().forEach(({ label, x }, i) => tap(INV_TOP, String(i + 1), label, x - 1, x + label.length + 1))
     }
-    if (mode === 'info') for (const a of g.infoTaps) tap(a.row, a.key, a.key, a.x0, a.x1)
-    if (mode === 'store') {
-      const menu = buildingMenu(g)
-      menu.lines.forEach((line, i) => { if (line.key) tap(MENU_LINES_TOP + i, line.key, line.text, MENU_BOX.x, COLS) })
-      if (menu.tabs) tap(MENU_TABS_ROW, 'Tab', 'Buy / Sell', MENU_BOX.x, COLS)
+    if (mode === 'info' && g.infoItem) {
+      const verbs = packVerbs(g.infoItem)
+      g.infoTaps.forEach((a, i) => tap(a.row, a.key, verbs[i].label, a.x0, a.x1))
     }
-    if (mode === 'spells') g.knownSpells().forEach((spell, i) => tap(SPELLS_TOP + SPELLS.indexOf(spell), String.fromCharCode(97 + i), spell.name, INV_X - 6, COLS))
-    if (mode === 'spells' && g.againSpell()) tap(SPELLS_TOP + SPELLS.length + 1, 'Enter', `Again: ${g.againSpell()!.name}`, INV_X - 6, COLS)
+    if (mode === 'spells') g.knownSpells().forEach((spell, i) => tap(SPELLS_TOP + SPELLS.indexOf(spell), String.fromCharCode(97 + i), `${spell.name}, ${spell.cost} SP`, INV_X - 6, COLS))
+    if (mode === 'spells' && g.againSpell()) tap(SPELLS_TOP + SPELLS.length + 1, 'Enter', `Again: ${g.againSpell()!.name}, ${g.againSpell()!.cost} SP`, INV_X - 6, COLS)
     if (mode === 'guide') for (const span of guideTabSpans()) tap(GUIDE_TABS_ROW, String(span.tab + 1), GUIDE_TABS[span.tab].label, span.x0, span.x1)
   }
   if (!compact && mode === 'info' && g.infoItem) {
@@ -845,6 +843,16 @@ function drawInventory(term: Term, g: Game): void {
   const w = COLS - x0
   const rows = Math.max(lay.items.length, 1) + lay.actions.length
   const h = (lay.first - INV_TOP) + rows + 7
+  g.menuTitle = INV_TITLES[g.invPurpose]
+  g.menuTab = lay.tabs ? INV_TABS.indexOf(g.invTab) : -1
+  g.menuSay = [{ text: g.invInspect ? 'Cancel inspect' : 'Inspect', key: '?' }]
+  if (ready) g.menuSay.push({ text: g.rangedStatus() }, { text: g.rangedPerk() })
+  if (!lay.items.length) g.menuSay.push({ text: p.inv.length ? '(nothing here)' : '(you are carrying nothing)' })
+  const items = lay.tabs ? g.invTabItems() : g.invFiltered(g.invPurpose)
+  for (const it of items) {
+    const tag = values ? `${g.sellPrice(it)} gold` : ready && it.kind === 'launcher' ? g.rangedStatus(it) : !ready && g.isUpgrade(it) ? 'upgrade' : ''
+    g.menuSay.push({ key: g.invLetter(it), text: [g.itemName(it), tag].filter(Boolean).join(', ') })
+  }
   term.box(x0, INV_TOP - 1, w, h, C.ui, INV_TITLES[g.invPurpose])
   if (ready) {
     term.text(x0 + 2, INV_TOP, `Ready: ${p.ranged ? g.itemName(p.ranged) : 'nothing'}`.slice(0, w - 4), C.ui)
@@ -884,6 +892,7 @@ function drawInventory(term: Term, g: Game): void {
   }
   const slot = (label: string, s: 'weapon' | 'armor' | 'light' | 'ranged', row: number) => {
     const worn = p[s]
+    g.menuSay.push({ text: `${label}: ${worn ? g.itemName(worn) : '(nothing)'}` })
     const better = p.inv.some(it => g.isUpgrade(it) && slotOf(it) === s)
     const tier = worn ? g.rarity(worn) : 0
     term.text(x0 + 2, row, label, C.dim)
@@ -902,6 +911,20 @@ function drawInventory(term: Term, g: Game): void {
 function drawStore(term: Term, g: Game): void {
   const menu = buildingMenu(g)
   const { x: x0, y: y0, h } = MENU_BOX
+  const taps: NonNullable<Game['menuTaps']> = []
+  g.menuTaps = taps
+  const tab = menu.tabs?.on ?? -1
+  if (g.menuTitle !== menu.title || g.menuTab !== tab) g.menuScroll = 0
+  g.menuTitle = menu.title
+  g.menuTab = tab
+  g.menuSay = [{ text: menu.sub }, { text: `Gold: ${g.p.gold}` }]
+  if (menu.tabs) g.menuSay.push({ text: `${menu.tabs.labels[tab]} selected` })
+  const total = Math.max(1, Math.ceil(menu.lines.length / MENU_MAX_LINES))
+  const page = Math.min(total - 1, Math.floor(g.menuScroll / MENU_MAX_LINES))
+  const start = page * MENU_MAX_LINES
+  g.menuScroll = start
+  const more = menu.lines.length - start - MENU_MAX_LINES
+  if (total > 1) g.menuPages = { previous: page ? start - MENU_MAX_LINES : null, next: more > 0 ? start + MENU_MAX_LINES : null, page: page + 1, total }
   term.box(x0, y0, COLS - x0, h, C.gold, menu.title)
   term.text(x0 + 2, y0 + 1, menu.sub.slice(0, MENU_SUB_MAX), C.text)
   term.text(x0 + 2, y0 + 2, `Gold: ${g.p.gold}`, C.gold)
@@ -912,9 +935,14 @@ function drawStore(term: Term, g: Game): void {
       else x = term.text(x, MENU_TABS_ROW, label, C.dim) + 3
     })
     term.text(COLS - 12, MENU_TABS_ROW, 'TAB switch', scale(C.ui, 0.7))
+    taps.push({ row: MENU_TABS_ROW, key: 'Tab', label: menu.tabs.labels[1 - tab], x0, x1: COLS })
   }
-  menu.lines.slice(0, MENU_MAX_LINES).forEach((line, i) => {
+  menu.lines.slice(start, start + MENU_MAX_LINES).forEach((line, i) => {
     const y = MENU_LINES_TOP + i
+    const price = line.right && `${line.right.trim()} gold`
+    const label = [line.text, price, line.note].filter(Boolean).join(', ')
+    if (line.key) taps.push({ row: y, key: line.key, label, x0, x1: COLS })
+    else if (label) g.menuSay.push({ text: label })
     let x = x0 + 2
     if (line.glyph) {
       // "a) " prefix first, then the item glyph, then the name.
@@ -927,7 +955,13 @@ function drawStore(term: Term, g: Game): void {
     if (line.note) term.text(COLS - 10 - line.note.length, y, line.note, line.upgrade ? C.good : scale(C.ui, 0.8), line.upgrade ? F.UI | F.GLOW : F.UI)
     if (line.right) term.text(COLS - 2 - line.right.length, y, line.right, line.rightColor ?? C.text)
   })
-  if (menu.lines.length > MENU_MAX_LINES) term.text(COLS - 12, MENU_LINES_TOP + MENU_MAX_LINES, `+${menu.lines.length - MENU_MAX_LINES} more`, C.dim)
+  const indicator = (x: number, key: string, label: string) => {
+    const row = MENU_LINES_TOP + MENU_MAX_LINES
+    term.text(x, row, label, C.dim)
+    taps.push({ row, key, label, x0: x, x1: x + label.length })
+  }
+  if (page) indicator(COLS - 22, 'PageUp', 'Prev')
+  if (more > 0) indicator(COLS - 12, 'PageDown', `+${more} more`)
   term.text(x0 + 2, y0 + h - 1, ` ${menu.hint} `, C.ui)
 }
 
@@ -968,9 +1002,12 @@ export const SPELLS_TOP = 4
 function drawSpells(term: Term, g: Game): void {
   const x0 = INV_X - 6
   const known = g.knownSpells()
+  g.menuTitle = 'Incantations'
+  g.menuSay = [{ text: `${g.p.sp ?? 0} of ${g.p.msp ?? 0} spell points` }]
   term.box(x0, SPELLS_TOP - 1, COLS - x0, SPELLS.length + 5, C.ui, `Incantations · ${g.p.sp ?? 0}/${g.p.msp ?? 0} SP`)
   SPELLS.forEach((s, i) => {
     const ok = known.includes(s)
+    if (!ok) g.menuSay.push({ text: `${s.name}, level ${s.level}` })
     const afford = ok && (g.p.sp ?? 0) >= s.cost
     const y = SPELLS_TOP + i
     term.text(x0 + 2, y, ok ? `${String.fromCharCode(97 + i)})` : '  ', C.ui)
@@ -1009,6 +1046,8 @@ export function aboutLayout(g: Game, it: Item): {
 function drawInfo(term: Term, g: Game, now: number): void {
   const it = g.infoItem
   if (!it) return
+  g.menuTitle = g.itemName(it)
+  g.menuSay = describeItem(g, it).map(text => ({ text }))
   const x0 = INV_X
   const { lines, boxHeight, actionsRow, object } = aboutLayout(g, it)
   const tier = g.rarity(it)
@@ -1460,16 +1499,28 @@ function drawTitle(term: Term, g: Game, now: number, compact = false): void {
     // A keyboard's title is plain text under the name: the choice, then one quiet key line whose
     // words are links (the one under the mouse lights up). The name is the only drawn element.
     const lit = Math.floor(now / 600) % 2 === 0
+    const choice = (text: string, label: string, key: string) => {
+      const x0 = Math.floor((COLS - text.length) / 2) + text.indexOf(label)
+      g.menuTaps!.push({ row: TITLE_CHOICE.row, key, label, x0, x1: x0 + label.length })
+    }
     if (g.savedSummary) {
       line(TITLE_CHOICE.row - 1, g.savedSummary, C.gold)
       line(TITLE_CHOICE.row, TITLE_CHOICE.text, lit ? 0xffffff : C.ui, lit ? F.UI | F.GLOW : F.UI)
-    } else line(TITLE_CHOICE.row, '[ press any key to begin ]', lit ? 0xffffff : 0x56705e, lit ? F.UI | F.GLOW : F.UI)
+      const [resume, fresh] = TITLE_CHOICE.text.split(/ {2,}/)
+      choice(TITLE_CHOICE.text, resume, 'c')
+      choice(TITLE_CHOICE.text, fresh, 'n')
+    } else {
+      const begin = '[ press any key to begin ]'
+      line(TITLE_CHOICE.row, begin, lit ? 0xffffff : 0x56705e, lit ? F.UI | F.GLOW : F.UI)
+      choice(begin, begin, 'Enter')
+    }
     if (g.meta.deaths > 0) {
       const w = g.meta.wins ? ` and won ${g.meta.wins}` : ''
       line(19, `You have died ${g.meta.deaths} time${g.meta.deaths === 1 ? '' : 's'}${w}.`, C.sys)
     }
     const keys = titleKeys()
     line(TITLE_KEYS_ROW, keys.text, 0x56806a)
+    for (const span of keys.spans) g.menuTaps!.push({ ...span, row: TITLE_KEYS_ROW, label: keys.text.slice(span.x0 - keys.spans[0].x0 + 2, span.x1 - keys.spans[0].x0) })
     const on = keys.spans.find(s => s.key === g.titleHover)
     if (on) term.text(on.x0, TITLE_KEYS_ROW, keys.text.slice(on.x0 - keys.spans[0].x0, on.x1 - keys.spans[0].x0), 0xc8f5d6, F.UI | F.GLOW)
   }
@@ -1824,6 +1875,9 @@ function drawGuide(term: Term, g: Game, compact: boolean): void {
     return narrowList(term, g, 'Item guide', [[tab.note, C.dim]], { labels: GUIDE_TABS.map(t => t.label), on: g.guideTab }, rows, true)
   }
   g.menuTaps = null
+  g.menuTitle = 'Item guide'
+  g.menuTab = g.guideTab
+  g.menuSay = [{ text: tab.note }]
   drawSheet(term)
   term.fill(0, 1, COLS, 28)
   const title = 'T H E   I T E M   G U I D E'
@@ -1840,6 +1894,7 @@ function drawGuide(term: Term, g: Game, compact: boolean): void {
   const room = GUIDE_LIST.bottom - GUIDE_LIST.top + 1
   g.guideScroll = Math.max(0, Math.min(g.guideScroll, rows.length - room))
   rows.slice(g.guideScroll, g.guideScroll + room).forEach((r, i) => {
+    g.menuSay.push({ text: [r.name, r.text].filter(Boolean).join(': ') })
     const y = GUIDE_LIST.top + i
     if (r.glyph) term.put(3, y, r.glyph, r.color ?? C.text, 0, F.UI)
     if (r.name) term.text(5, y, r.name.slice(0, 31), 0xffffff)

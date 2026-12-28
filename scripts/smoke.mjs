@@ -408,7 +408,17 @@ try {
   browser = await chromium.launch({ args }).catch(() => chromium.launch({ args, channel: 'chrome' }))
   const errors = []
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+  // Start with an older release cache. The first install must replace it before any reload.
+  const first = await ctx.newPage()
+  await first.goto(url + 'favicon.png')
+  await first.evaluate(async () => { await caches.open('naqbu-previous') })
+  await first.route('https://stats.dr.eamer.dev/**', r => r.fulfill({ body: '', contentType: 'text/javascript' }))
+  await first.goto(url)
+  await first.waitForFunction(async () => !!navigator.serviceWorker.controller && !await caches.has('naqbu-previous'))
+  await first.close()
+  await ctx.setOffline(true)
   const page = await openGame(ctx, errors)
+  await ctx.setOffline(false)
   await page.screenshot({ path: `${out}/01-title.png`, timeout: 120_000 })
   if ((await state(page)).mode !== 'title') throw new Error('did not boot to the title screen')
 
@@ -470,6 +480,13 @@ try {
   await page.waitForTimeout(300)
   if ((await state(page)).mode !== 'inv') throw new Error('inventory did not open')
   await page.screenshot({ path: `${out}/04-inventory.png`, timeout: 120_000 })
+  const menu = page.locator('section[aria-labelledby="m-sr-menu-title"]')
+  if (!await menu.locator('h2:focus').count() || !await menu.locator('button[aria-pressed="true"]').count()) throw new Error('Inventory has no focused heading or selected tab')
+  await page.keyboard.press('Tab')
+  if (!await menu.locator('button:focus').count()) throw new Error('Tab did not reach a desktop inventory action')
+  await menu.locator('button[data-key="2"]').focus()
+  await page.keyboard.press('Enter')
+  await menu.locator('button[data-key="2"][aria-pressed="true"]:focus').waitFor({ state: 'attached' })
   await page.keyboard.press('Escape')
 
   // Persistence: a reload keeps the run; the title offers Continue, which restores it exactly.
@@ -510,9 +527,12 @@ try {
   if ((await state(page)).mode !== 'dead') throw new Error('death screen not reached')
   await page.screenshot({ path: `${out}/06-tomb.png`, timeout: 120_000 })
 
-  // The heir: once keys count again, any key brings the next of the line out of the family home.
+  // The heir: Tab reaches the action without starting the next of the line.
   await page.waitForFunction(() => Date.now() - window.__umbral.game.deathAt > 1300, null, { timeout: 20_000 })
-  await page.keyboard.press('Enter')
+  if (!await page.locator('#ep-title:focus').count()) throw new Error('death heading did not receive focus')
+  await page.keyboard.press('Tab')
+  if (!await page.locator('.heir:focus').count()) throw new Error('Tab did not reach the heir')
+  await page.keyboard.press('x')
   // No question and no board: the key goes straight on.
   // A first death tells what passes on (the house stands), then the heir steps out.
   if ((await state(page)).mode !== 'intro') throw new Error('the first death did not show what passes on')
@@ -532,6 +552,10 @@ try {
   await page.waitForTimeout(1500)
   if ((await state(page)).mode !== 'won') throw new Error('victory screen not reached')
   await page.screenshot({ path: `${out}/07-won.png`, timeout: 120_000 })
+  await page.keyboard.press('Tab')
+  if (!await page.locator('.goon:focus').count() || (await state(page)).mode !== 'won') throw new Error('Tab dismissed victory or missed Go on')
+  await page.keyboard.press('ArrowRight')
+  if ((await state(page)).mode !== 'title') throw new Error('An arrow key did not dismiss victory')
   await ctx.close()
 
   // Small screens keep the terminal fully visible.

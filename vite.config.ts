@@ -59,6 +59,7 @@ function installable(build: string): Plugin {
   return {
     name: 'installable',
     apply: 'build',
+    enforce: 'post',
     transformIndexHtml(html, ctx) {
       if (!/(^|\/)index\.html$/.test(ctx.filename)) return html
       const tags = [
@@ -75,7 +76,7 @@ function installable(build: string): Plugin {
       ]
       return html.replace(/\s*<link rel="apple-touch-icon"[^>]*>/, '').replace('</head>', `  ${tags.join('\n    ')}\n  </head>`)
     },
-    generateBundle() {
+    generateBundle(_options, bundle) {
       const manifest = {
         name, short_name: name, description, id: './', start_url: './', scope: './',
         display: 'standalone', orientation: 'any', background_color: '#000000', theme_color: '#000000', categories: ['games'],
@@ -87,8 +88,25 @@ function installable(build: string): Plugin {
         screenshots: SCREENSHOTS,
       }
       this.emitFile({ type: 'asset', fileName: 'manifest.webmanifest', source: `${JSON.stringify(manifest, null, 2)}\n` })
+      // Follow the game entry and its chunks, without requiring the lab or companion pages.
+      const files = new Set(['./', 'manifest.webmanifest', 'favicon.png', 'fonts/VT323-Regular.ttf', 'fonts/Figtree-VF.subset.woff2'])
+      const include = (name: string) => {
+        if (files.has(name)) return
+        const file = bundle[name]
+        if (!file) return
+        files.add(name)
+        if (file.type === 'chunk') {
+          for (const dependency of [...file.imports, ...file.dynamicImports]) include(dependency)
+        }
+      }
+      const entry = Object.values(bundle).find(file => file.type === 'chunk' && file.isEntry && (file.name === 'main' || file.facadeModuleId?.endsWith('/index.html')))
+      if (!entry) throw new Error('Missing game entry for offline install')
+      include(entry.fileName)
+      for (const file of Object.values(bundle)) {
+        if (file.type === 'asset' && file.fileName.startsWith('assets/')) include(file.fileName)
+      }
       const worker = readFileSync(fileURLToPath(new URL('./src/service-worker.js', import.meta.url)), 'utf8')
-      this.emitFile({ type: 'asset', fileName: 'sw.js', source: worker.replace('__CACHE__', `${prefix}${build}`).replace('__PREFIX__', prefix) })
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source: worker.replace('__CACHE__', `${prefix}${build}`).replace('__PREFIX__', prefix).replace("'__PRECACHE__'", JSON.stringify([...files].sort())) })
     },
   }
 }

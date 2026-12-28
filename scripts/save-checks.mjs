@@ -47,6 +47,7 @@ export async function saveChecks(browser, url) {
     await (await chooser).setFiles({ name: 'saved.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) })
   }
   const { context, page } = await open()
+  let savedRun
   try {
     await page.keyboard.press('Tab')
     assert.deepEqual(await page.evaluate(() => ({ title: window.__umbral.game.mode === 'title', focused: document.activeElement.matches('a, button') })), { title: true, focused: true }, 'Tab must focus a title control without starting a run')
@@ -77,7 +78,23 @@ export async function saveChecks(browser, url) {
     })
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('umbral.run.v1')).p.name), 'Imported', 'Imported hero must survive pagehide')
     // Continue the imported run, then refuse a malformed replacement without losing it.
+    savedRun = file.run
     await page.evaluate(() => { const u = window.__umbral; u.game.key('c'); u.processEvents() })
+    const stale = await context.newPage()
+    await stale.goto(url)
+    await stale.waitForFunction(() => !!window.__umbral)
+    const turns = await stale.evaluate(() => { const u = window.__umbral; u.game.key('c'); u.processEvents(); return u.game.p.turns })
+    await page.evaluate(() => { const u = window.__umbral; u.game.key('.'); u.game.key('s', false, true); u.processEvents() })
+    const slots = () => page.evaluate(() => [localStorage.getItem('umbral.run.v1'), localStorage.getItem('umbral.meta.v1')])
+    const advanced = await slots()
+    assert.ok(JSON.parse(advanced[0]).p.turns > turns)
+    await stale.evaluate(() => {
+      window.dispatchEvent(new PageTransitionEvent('pagehide'))
+      const u = window.__umbral
+      u.game.hurt(1e9, 'a test'); u.processEvents()
+    })
+    await stale.close()
+    assert.deepEqual(await slots(), advanced, 'A stale pagehide and death must preserve the newer run and family')
     const before = await page.evaluate(() => localStorage.getItem('umbral.run.v1'))
     await importFile(page, { ...file, run: { ...file.run, lv: { ...file.run.lv, tiles: 'not base64!' } } })
     await page.waitForTimeout(100)
@@ -126,6 +143,17 @@ export async function saveChecks(browser, url) {
   } finally { await motion.context.close() }
 
   const originalMeta = { deaths: 4, wins: 2, lastName: 'Family', estate: { name: 'Family', gold: 200, xp: 100, lvl: 4 } }
+  const occupied = await open({}, { 'umbral.run.v1': savedRun }, '?mode=ambient')
+  try {
+    let prompts = 0
+    occupied.page.on('dialog', dialog => { prompts++; return dialog.dismiss() })
+    for (const key of ['Shift', 'Control', 'Alt', 'Meta', 'Control+f', 'F2', 'Tab']) await occupied.page.keyboard.press(key)
+    assert.equal(prompts, 0)
+    await occupied.page.keyboard.press('ArrowRight')
+    assert.equal(prompts, 1)
+    await occupied.page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')))
+    assert.deepEqual(await occupied.page.evaluate(() => JSON.parse(localStorage.getItem('umbral.run.v1'))), savedRun)
+  } finally { await occupied.context.close() }
   const ambient = await open({}, { 'umbral.meta.v1': originalMeta }, '?mode=ambient')
   try {
     await ambient.page.evaluate(() => {

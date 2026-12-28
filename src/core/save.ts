@@ -18,13 +18,35 @@ export interface Settings {
   god?: boolean
 }
 
-function read<T>(key: string, fallback: T): T {
+/**
+ * Stored text that does not parse reads as nothing kept, and the next save writes over it. Before
+ * that, the text is copied beside its slot (`<key>.unreadable`): it may be all that is left of a
+ * run or a family, and nothing else would hold it. The game never reads the copy back.
+ */
+function setAside(key: string, raw: string): void {
   try {
-    const raw = localStorage.getItem(key)
-    return raw ? { ...fallback, ...JSON.parse(raw) } : fallback
+    const aside = `${key}.unreadable`
+    if (localStorage.getItem(aside) !== raw) localStorage.setItem(aside, raw)
   } catch {
-    return fallback
+    // storage is full or denied: there is nowhere to keep it
   }
+}
+
+/** The parsed value in a slot, or null when the slot is empty, denied or unreadable. */
+function parsed(key: string): unknown {
+  let raw: string | null = null
+  try {
+    raw = localStorage.getItem(key)
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    if (raw) setAside(key, raw)
+    return null
+  }
+}
+
+function read<T>(key: string, fallback: T): T {
+  const kept = parsed(key)
+  return kept === null ? fallback : { ...fallback, ...(kept as object) }
 }
 
 /** Returns false when storage is unavailable or full (private mode, embedded preview); the game still runs. */
@@ -59,12 +81,7 @@ export const saveSettings = (s: Settings): void => void write(SETTINGS_KEY, s)
 const RUN_KEY = `${SLOT}.run.v1`
 
 export function loadRun(): unknown {
-  try {
-    const raw = localStorage.getItem(RUN_KEY)
-    return raw ? JSON.parse(raw) : null
-  } catch {
-    return null
-  }
+  return parsed(RUN_KEY)
 }
 
 /** Returns false when storage is unavailable or full. */
@@ -85,30 +102,78 @@ export function clearRun(): void {
   }
 }
 
+/** The exact two stored strings are the revision, including changes within the same run.
+ * Keep the values we wrote, never adopt another tab's writes by reading back after a save. */
+export function saveSession() {
+  const expected = new Map<string, string | null>()
+  let conflict = false
+  try {
+    expected.set(RUN_KEY, localStorage.getItem(RUN_KEY))
+    expected.set(META_KEY, localStorage.getItem(META_KEY))
+  } catch { /* denied reads leave the session unable to write */ }
+
+  const revision = () => {
+    if (conflict) return 'changed'
+    if (expected.size !== 2) return 'unavailable'
+    try {
+      for (const [key, value] of expected) {
+        if (localStorage.getItem(key) !== value) return 'changed'
+      }
+      return 'current'
+    } catch { return 'unavailable' }
+  }
+  const current = () => {
+    const state = revision()
+    if (state === 'changed') conflict = true
+    return state === 'current'
+  }
+  const put = (key: string, value: string | null) => {
+    try {
+      if (value === null) localStorage.removeItem(key)
+      else localStorage.setItem(key, value)
+    } catch { return false }
+    expected.set(key, value)
+    return true
+  }
+  const save = (key: string, value: unknown) => {
+    try {
+      const encoded = JSON.stringify(value)
+      return current() && put(key, encoded)
+    } catch { return false }
+  }
+
+  /** Encode both before replacing either. If another tab changes the run, restore
+   * only the family record we just wrote before marking this session stale. */
+  const replace = (run: unknown | null, meta: Meta): 'saved' | 'failed' | 'rollback-failed' => {
+    const previousMeta = expected.get(META_KEY) ?? null
+    let nextRun: string | null
+    try {
+      nextRun = run === null ? null : JSON.stringify(run)
+    } catch { return 'failed' }
+    if (!save(META_KEY, meta)) return 'failed'
+    const state = revision()
+    if (state === 'current' && put(RUN_KEY, nextRun)) return 'saved'
+    let restored = false
+    try {
+      if (localStorage.getItem(META_KEY) === expected.get(META_KEY)) restored = put(META_KEY, previousMeta)
+      else conflict = true
+    } catch { /* cannot verify ownership of the record */ }
+    if (state === 'changed' || revision() === 'changed') conflict = true
+    return restored ? 'failed' : 'rollback-failed'
+  }
+  return {
+    current, replace,
+    changed: () => !current() && conflict,
+    get conflict() { return conflict },
+    get occupied() { return expected.get(RUN_KEY) != null },
+    saveRun: (run: unknown) => save(RUN_KEY, run),
+    saveMeta: (meta: Meta) => save(META_KEY, meta),
+  }
+}
+
 /** Replace an imported run and its family record together, keeping the old record if a write fails. */
 export function replaceSaves(run: unknown | null, meta: Meta): 'saved' | 'failed' | 'rollback-failed' {
-  let previousMeta: string | null
-  let wroteMeta = false
-  try {
-    // Read and encode everything before changing either slot. A denied read must not erase a save.
-    previousMeta = localStorage.getItem(META_KEY)
-    const nextMeta = JSON.stringify(meta)
-    const nextRun = run === null ? null : JSON.stringify(run)
-    localStorage.setItem(META_KEY, nextMeta)
-    wroteMeta = true
-    try {
-      if (nextRun === null) localStorage.removeItem(RUN_KEY)
-      else localStorage.setItem(RUN_KEY, nextRun)
-    } catch {
-      // A failed localStorage write leaves the old run intact. Put its family record back too.
-      if (previousMeta === null) localStorage.removeItem(META_KEY)
-      else localStorage.setItem(META_KEY, previousMeta)
-      return 'failed'
-    }
-    return 'saved'
-  } catch {
-    return wroteMeta ? 'rollback-failed' : 'failed'
-  }
+  return saveSession().replace(run, meta)
 }
 
 // ── Save slots: whole exports (core/savefile.ts), kept in this browser ─────────────────

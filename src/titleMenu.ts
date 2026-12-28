@@ -152,12 +152,14 @@ export function mountTitleMenu(ui: HTMLElement, game: Game, press: (key: string)
   end.setAttribute('aria-labelledby', 'ep-title')
   end.innerHTML = `<h2 id="ep-title"></h2><div class="ep-lines"></div><div class="go"><button type="button" class="goon" hidden>Go on, below the Abzu</button><button type="button" class="heir" hidden>Your heir takes up the house</button><button type="button" class="again">Back to the title</button></div>`
   const endTitle = end.querySelector('h2') as HTMLElement
+  endTitle.tabIndex = -1
   const endLines = end.querySelector('.ep-lines') as HTMLElement
   const again = end.querySelector('.again') as HTMLButtonElement
   const heir = end.querySelector('.heir') as HTMLButtonElement
   again.addEventListener('click', () => press('Escape'))
   heir.addEventListener('click', () => press('Enter'))
   const goOn = end.querySelector('.goon') as HTMLButtonElement
+  goOn.dataset.key = 'G'
   goOn.addEventListener('click', () => press('G'))
   // ── The story pages (portrait phones): Begin, and Back ──────────────────────────────────
   const intro = document.createElement('div')
@@ -214,7 +216,7 @@ export function mountTitleMenu(ui: HTMLElement, game: Game, press: (key: string)
     focusName() {
       if (game.mode === 'name') input.focus()
     },
-    update() {
+    update(focusEnd = true) {
       const mode = game.mode
       panels.forEach((panel, i) => {
         const active = i === 0 ? mode === 'title' : i === 1 ? mode === 'name' : i === 2 ? mode === 'dead' || mode === 'won' : mode === 'intro'
@@ -288,6 +290,7 @@ export function mountTitleMenu(ui: HTMLElement, game: Game, press: (key: string)
         goOn.hidden = game.mode !== 'won'
         // Keys are ignored for a moment after the end, so a held key does not skip it.
         again.disabled = heir.disabled = Date.now() - game.deathAt <= 1200
+        if (focusEnd && lastMode !== mode) endTitle.focus({ preventScroll: true })
       }
       lastMode = mode
     },

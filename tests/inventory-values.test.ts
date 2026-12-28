@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CHARSET, Term } from '../src/core/term'
 import { Game, INV_X } from '../src/game/game'
-import { MENU_LINES_TOP, buildingMenu } from '../src/game/town'
+import { MENU_LINES_TOP, MENU_MAX_LINES, buildingMenu } from '../src/game/town'
 import type { Item } from '../src/game/types'
 import { drawGame } from '../src/game/view'
 
@@ -74,6 +74,27 @@ describe('the cheapest things first', () => {
     expect(g.p.gold).toBe(gold + 5)
     expect(g.p.inv).not.toContain(firstTie)
     expect(g.p.inv).toContain(secondTie)
+  })
+
+  it('pages the desktop Sell list without selling the item behind the more indicator', () => {
+    const { g } = pack()
+    g.p.inv = Array.from({ length: 17 }, () => g.makeItem('dagger'))
+    const last = g.p.inv[16], gold = g.p.gold
+    g.mode = 'store'; g.storeN = 3; g.storeSell = true
+    const term = new Term()
+    drawGame(term, g, 0)
+    const row = MENU_LINES_TOP + MENU_MAX_LINES
+    expect(g.menuTaps!.some(t => t.key === g.invLetter(last))).toBe(false)
+    g.click(40, row)
+    g.click(term.row(row).indexOf('more'), row)
+    drawGame(term, g, 0)
+    expect(g.menuPages!.page).toBe(2)
+    expect(g.p.gold).toBe(gold)
+    expect(g.p.inv).toHaveLength(17)
+    expect(term.row(MENU_LINES_TOP)).toContain(g.invLetter(last) + ')')
+    g.click(INV_X, MENU_LINES_TOP)
+    expect(g.p.inv.includes(last)).toBe(false)
+    expect(g.p.gold).toBe(gold + 5)
   })
 
   it.each(['drop', 'junk', 'sell'] as const)('keeps sorted %s rows and their exact actions across phone pages', mode => {

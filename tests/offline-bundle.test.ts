@@ -43,6 +43,14 @@ describe('every build is offline', () => {
     // A build inside an app or another site is held to more: no privacy page, no page counter.
     const embedded = name !== 'web'
     expect(offlineFaults(out, { embedded })).toEqual([])
+    if (name === 'web') {
+      const worker = readFileSync(join(out, 'sw.js'), 'utf8')
+      const files = JSON.parse(worker.match(/^const PRECACHE = (\[.*\])$/m)![1]) as string[]
+      expect(files).toContain('./')
+      const html = readFileSync(join(out, 'index.html'), 'utf8')
+      for (const [, path] of html.matchAll(/(?:href|src)="\.\/((?:assets|fonts)\/[^"]+)"/g)) expect(files).toContain(path)
+      for (const path of files) expect(statSync(join(out, path === './' ? 'index.html' : path)).isFile()).toBe(true)
+    }
     expect(walk(out).some(p => p.endsWith('privacy.html'))).toBe(!embedded)
     const pages = walk(out).filter(p => p.endsWith('.html')).map(p => readFileSync(p, 'utf8')).join('\n')
     expect(/stats\.dr\.eamer\.dev|goatcounter/i.test(pages)).toBe(!embedded)

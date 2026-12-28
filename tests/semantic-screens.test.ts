@@ -158,7 +158,37 @@ describe('the terminal screens as readable text and controls', () => {
     }
   })
 
-  it('keeps ordinary play and the existing narrow menus out of this second projection', () => {
+  it('names desktop item and shop choices, prices, spells and reading pages in the terminal menu', () => {
+    const g = makeGame(), term = new Term()
+    g.classChoice = 'asipu'
+    g.newGame('Reader', 'desktop-menus')
+    g.p.inv = [g.makeItem('ration')]
+    g.openInv('view')
+    g.invTab = 'consumables'
+    drawGame(term, g, 0)
+    expect(g.menuSay).toContainEqual(expect.objectContaining({ key: 'a', text: expect.stringContaining(g.itemName(g.p.inv[0])) }))
+    g.key('?'); g.key('a')
+    drawGame(term, g, 0)
+    expect(g.menuTitle).toBe(g.itemName(g.p.inv[0]))
+    expect(g.menuSay.length).toBeGreaterThan(0)
+    expect(g.menuTaps!.some(t => t.key === 'Escape' && t.label === 'Back')).toBe(true)
+    g.mode = 'store'; g.storeN = 1; g.storeSell = true
+    drawGame(term, g, 0)
+    expect(g.menuSay.some(line => line.text.includes('Sell selected'))).toBe(true)
+    expect(g.menuTaps!.find(t => t.key === 'a')!.label).toContain(`${g.sellPrice(g.p.inv[0])} gold`)
+    g.mode = 'spells'
+    drawGame(term, g, 0)
+    const spell = g.knownSpells()[0]
+    expect(g.menuTaps!.find(t => t.key === 'a')!.label).toBe(`${spell.name}, ${spell.cost} SP`)
+    for (const mode of ['help', 'guide'] as const) {
+      g.mode = mode
+      drawGame(term, g, 0)
+      expect(g.menuSay.length).toBeGreaterThan(1)
+      expect(g.menuTaps!.some(t => t.key === 'Escape')).toBe(true)
+    }
+  })
+
+  it('keeps ordinary play and the terminal menus out of this second projection', () => {
     const g = makeGame()
     g.newGame('Reader', 'reader-play')
     for (const mode of ['play', 'inv', 'spells', 'store', 'help', 'guide'] as const) {
